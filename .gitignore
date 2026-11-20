@@ -1,0 +1,6 @@
+target/
+.idea/
+*.iml
+.vscode/
+.env
+redmine-7.0.3/

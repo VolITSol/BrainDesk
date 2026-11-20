@@ -1,0 +1,56 @@
+{#include base}
+{#title}{v.heading}{/title}
+{#page}tickets{/page}
+{#content}
+<div class="mx-auto max-w-7xl px-4 sm:px-6 py-10">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">{v.heading}</h1>
+      <p class="mt-1 text-slate-500">{#if v.itMode}Alle Tickets aller Standorte – Dringendes zuerst.{#else}Alle Anfragen, die du gestellt hast.{/if}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      {#if inject:currentUser.itAgent}
+      <div class="inline-flex rounded-xl bg-slate-100 p-1 text-sm font-medium">
+        <a href="/tickets" class="rounded-lg px-3 py-1.5 {#if v.itMode}bg-white shadow text-slate-900{#else}text-slate-500{/if}">Warteschlange</a>
+        <a href="/tickets?scope=mine" class="rounded-lg px-3 py-1.5 {#if v.mine}bg-white shadow text-slate-900{#else}text-slate-500{/if}">Meine eigenen</a>
+      </div>
+      {/if}
+      <a href="/tickets/new?type=INCIDENT" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><i data-lucide="plus" class="h-4 w-4"></i>Neues Ticket</a>
+    </div>
+  </div>
+
+  <form class="mt-8 flex flex-wrap items-center gap-3" hx-get="/tickets/rows" hx-target="#ticket-rows" hx-trigger="change, input changed delay:300ms from:input[name=q]">
+    <input type="hidden" name="scope" value="{#if v.mine}mine{/if}">
+    <div class="flex flex-1 min-w-60 items-center gap-2 rounded-xl bg-white px-4 py-2.5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500">
+      <i data-lucide="search" class="h-4 w-4 text-slate-400"></i>
+      <input type="search" name="q" value="{v.q}" placeholder="Suche nach Titel, Nummer oder Inhalt" class="w-full bg-transparent text-sm focus:outline-none">
+    </div>
+    <select name="status" class="rounded-xl border-0 bg-white px-3 py-2.5 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+      <option value="">{#if v.itMode}Offene (Standard){#else}Alle Status{/if}</option>
+      <option value="all" {#if v.status == 'all'}selected{/if}>Alle Status</option>
+      {#for s in v.statuses}
+      <option value="{s.code}" {#if v.status == s.code}selected{/if}>{s.label}</option>
+      {/for}
+    </select>
+    <select name="type" class="rounded-xl border-0 bg-white px-3 py-2.5 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+      <option value="">Alle Arten</option>
+      {#for t in v.types}
+      <option value="{t.code}" {#if v.type == t.code}selected{/if}>{t.label}</option>
+      {/for}
+    </select>
+    {#if v.itMode}
+    <select name="location" class="rounded-xl border-0 bg-white px-3 py-2.5 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+      <option value="">Alle Standorte</option>
+      {#for l in v.locations}
+      <option value="{l.code}" {#if v.location == l.code}selected{/if}>{l.label}</option>
+      {/for}
+    </select>
+    {/if}
+  </form>
+
+  <div id="ticket-rows" class="mt-5 rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden">
+    {#include ticketRows tickets=v.tickets itMode=v.itMode /}
+  </div>
+</div>
+{/content}
+{/include}

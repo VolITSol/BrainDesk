@@ -1,0 +1,118 @@
+{#include base}
+{#title}{type.label}{/title}
+{#page}tickets{/page}
+{#content}
+<div class="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+  <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>Zurück</a>
+
+  <div class="mt-5 flex items-center gap-4">
+    <span class="grid h-14 w-14 place-items-center rounded-2xl text-white shadow-lg {#if type.code == 'INCIDENT'}bg-gradient-to-br from-rose-500 to-orange-500 shadow-rose-500/30{#else}bg-gradient-to-br from-sky-500 to-blue-600 shadow-sky-500/30{/if}">
+      <i data-lucide="{type.icon}" class="h-7 w-7"></i>
+    </span>
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">{type.label}</h1>
+      <p class="text-slate-500">{#if type.code == 'INCIDENT'}Beschreibe kurz, was nicht funktioniert – wir melden uns so schnell wie möglich.{#else}Was brauchst du? Deine Führungskraft gibt die Anfrage mit einem Klick frei.{/if}</p>
+    </div>
+  </div>
+
+  <div class="mt-8 grid gap-8 lg:grid-cols-3">
+    <form method="post" action="/tickets" enctype="multipart/form-data" class="lg:col-span-2 space-y-6 rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-8">
+      <input type="hidden" name="type" value="{type.code}">
+
+      {#if error}
+      <div class="flex items-start gap-3 rounded-2xl bg-rose-50 ring-1 ring-rose-200 px-4 py-3 text-sm text-rose-800">
+        <i data-lucide="circle-alert" class="h-5 w-5 shrink-0"></i>{error}
+      </div>
+      {/if}
+
+      <div>
+        <label for="title" class="block text-sm font-semibold text-slate-900">{#if type.code == 'INCIDENT'}Was funktioniert nicht?{#else}Was benötigst du?{/if}</label>
+        <input id="title" name="title" value="{title}" required maxlength="200" autocomplete="off"
+               placeholder="{#if type.code == 'INCIDENT'}z. B. Drucker in Halle 2 druckt nicht{#else}z. B. Zugriff auf Business Central Einkauf{/if}"
+               class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+               hx-get="/tickets/deflect" hx-trigger="input changed delay:500ms" hx-target="#deflection" hx-include="#title, #description">
+      </div>
+
+      <div>
+        <label for="description" class="block text-sm font-semibold text-slate-900">Beschreibung</label>
+        <p class="text-xs text-slate-500 mt-0.5">{#if type.code == 'INCIDENT'}Was hast du gemacht, was ist passiert, gibt es eine Fehlermeldung?{#else}Für wen, was genau und bis wann?{/if}</p>
+        <textarea id="description" name="description" rows="5" required data-autosize
+                  class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  hx-get="/tickets/deflect" hx-trigger="input changed delay:600ms" hx-target="#deflection" hx-include="#title, #description">{description}</textarea>
+      </div>
+
+      {#if type.code == 'SERVICE_REQUEST'}
+      <div>
+        <label for="businessJustification" class="block text-sm font-semibold text-slate-900">Wofür brauchst du das?</label>
+        <p class="text-xs text-slate-500 mt-0.5">Kurze Begründung – hilft deiner Führungskraft bei der Freigabe.</p>
+        <textarea id="businessJustification" name="businessJustification" rows="2" required data-autosize
+                  placeholder="z. B. Neue Kollegin ab 01.12. muss Bestellungen anlegen können"
+                  class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500">{justification}</textarea>
+      </div>
+      {/if}
+
+      {#if type.code == 'INCIDENT'}
+      <fieldset>
+        <legend class="block text-sm font-semibold text-slate-900">Wie dringend ist es?</legend>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="priority" value="NORMAL" class="peer sr-only" checked>
+            <span class="flex items-center gap-3 rounded-2xl ring-1 ring-slate-200 p-4 peer-checked:ring-2 peer-checked:ring-indigo-500 peer-checked:bg-indigo-50/50">
+              <i data-lucide="coffee" class="h-5 w-5 text-slate-500"></i>
+              <span><span class="block font-semibold text-slate-900">Normal</span><span class="block text-xs text-slate-500">Ich kann weiterarbeiten</span></span>
+            </span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="priority" value="HIGH" class="peer sr-only">
+            <span class="flex items-center gap-3 rounded-2xl ring-1 ring-slate-200 p-4 peer-checked:ring-2 peer-checked:ring-rose-500 peer-checked:bg-rose-50/50">
+              <i data-lucide="flame" class="h-5 w-5 text-rose-500"></i>
+              <span><span class="block font-semibold text-slate-900">Hoch</span><span class="block text-xs text-slate-500">Ich kann nicht arbeiten / Produktion betroffen</span></span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+      {/if}
+
+      <div>
+        <span class="block text-sm font-semibold text-slate-900">Screenshot oder Foto <span class="font-normal text-slate-400">(optional)</span></span>
+        <div data-dropzone class="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center transition hover:border-indigo-300">
+          <i data-lucide="image-up" class="h-8 w-8 text-slate-400"></i>
+          <p class="mt-2 text-sm text-slate-600"><span class="font-semibold text-indigo-600">Datei auswählen</span>, hierher ziehen oder mit <kbd class="rounded border border-slate-200 bg-white px-1">Strg+V</kbd> einfügen</p>
+          <p class="text-xs text-slate-400">PNG, JPG, WEBP, PDF · max. 15 MB</p>
+          <input type="file" name="files" multiple accept="image/*,application/pdf,text/plain" class="sr-only">
+        </div>
+        <div data-preview class="mt-3 flex flex-wrap gap-3"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6">
+        {#if type.code == 'SERVICE_REQUEST'}
+        <p class="flex items-center gap-2 text-sm text-slate-500">
+          <i data-lucide="stamp" class="h-4 w-4 text-amber-500"></i>
+          {#if inject:currentUser.user.manager}Freigabe durch <strong class="text-slate-700">{inject:currentUser.user.manager.name}</strong>{#else}Wird automatisch freigegeben (du bist Führungskraft){/if}
+        </p>
+        {#else}
+        <p class="flex items-center gap-2 text-sm text-slate-500"><i data-lucide="map-pin" class="h-4 w-4"></i>Standort: {inject:currentUser.user.location.label}</p>
+        {/if}
+        <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800">
+          <i data-lucide="send" class="h-4 w-4"></i>Absenden
+        </button>
+      </div>
+    </form>
+
+    <!-- Smart deflection -->
+    <aside class="space-y-4">
+      <div class="rounded-3xl bg-gradient-to-br from-indigo-50 to-violet-50 ring-1 ring-indigo-100 p-6 lg:sticky lg:top-24">
+        <h2 class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="lightbulb" class="h-5 w-5 text-amber-500"></i>Vielleicht hilft dir das sofort</h2>
+        <p class="mt-1 text-sm text-slate-500">Während du tippst, suchen wir passende Lösungen in der Wissensdatenbank.</p>
+        <div id="deflection" class="mt-4">
+          <div class="rounded-2xl border border-dashed border-indigo-200 bg-white/60 p-5 text-center text-sm text-slate-500">
+            <i data-lucide="text-search" class="mx-auto h-6 w-6 text-indigo-300"></i>
+            <p class="mt-2">Noch keine Vorschläge – beschreib dein Anliegen links.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{/content}
+{/include}

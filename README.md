@@ -1,0 +1,132 @@
+# BrainDesk – ELSTA Ticket & Knowledge Portal
+
+Internes IT-Support-, Change-Request- und Wissensdatenbank-Portal für die ELSTA-Standorte
+**Kaindorf · Tuzla · Dessau · Lünen · Trumau**.
+
+- **Erst nachschlagen, dann fragen:** Wissensdatenbank mit PostgreSQL-Volltextsuche (live, HTMX)
+  und *Smart Deflection* (Lösungsvorschläge, während man ein Ticket tippt).
+- **Drei Wege zur IT:** Störung · Bestellung/Berechtigung (mit Freigabe-Workflow) · Idee/Change Request per KI.
+- **KI-Agent für Change Requests:** versteht Freitext **und** Handskizzen/Screenshots (Vision-LLM),
+  stellt bei Bedarf 1–3 einfache Rückfragen und erzeugt ein strukturiertes Lastenheft.
+- **Freigaben mit einem Klick** für Führungskräfte ("Meine Freigaben").
+
+## Schnellstart
+
+### Variante A – ohne lokales Java (nur Docker)
+```bash
+docker compose --profile app up --build
+# Port 8080 belegt?  BRAINDESK_PORT=8088 docker compose --profile app up --build
+```
+→ http://localhost:8080
+
+### Variante B – Entwicklung mit Live-Reload
+Voraussetzung: Java 21.
+```bash
+docker compose up -d          # nur PostgreSQL
+./mvnw quarkus:dev            # Windows: mvnw.cmd quarkus:dev
+```
+→ http://localhost:8080 · Dev-UI: http://localhost:8080/q/dev-ui
+
+Flyway legt Schema **und Demo-Daten** automatisch an (`V1__init_schema.sql`).
+
+### Demo-Benutzer (Switcher oben rechts in der Navbar)
+| Name | Rolle | Standort | Führungskraft |
+|---|---|---|---|
+| Anna Berger | USER | Kaindorf | Markus Hofer |
+| Emir Hadžić | USER | Tuzla | Sabine Krüger |
+| Markus Hofer | APPROVER | Trumau | – |
+| Sabine Krüger | APPROVER | Dessau | – |
+| Lukas Wagner | IT_AGENT | Lünen | – |
+
+Tipp zum Ausprobieren: Als **Emir** das Ticket *ELSTA-2026-0004* öffnen und die KI-Rückfragen beantworten →
+die Idee wandert automatisch zu **Sabine** in „Meine Freigaben“ → nach der Freigabe übernimmt **Lukas**.
+
+## KI-Konfiguration
+
+Ohne API-Key läuft BrainDesk im **Demo-Modus** (regelbasierter Agent) – sofort testbar.
+Mit Key wird automatisch das Vision-LLM verwendet:
+
+| Variable | Bedeutung | Default |
+|---|---|---|
+| `OPENAI_API_KEY` | OpenAI-Key (Default-Provider) | – |
+| `ANTHROPIC_API_KEY` | Anthropic-Key | – |
+| `BRAINDESK_AI_PROVIDER` | `openai` oder `anthropic` (zur Laufzeit) | `openai` |
+| `OPENAI_MODEL` / `ANTHROPIC_MODEL` | Modellname | `gpt-4.1` / `claude-sonnet-5-5` |
+| `BRAINDESK_AI_MODE` | `auto` · `live` · `mock` | `auto` |
+
+Fällt der KI-Dienst aus (Timeout, falscher Key …), arbeitet der Agent mit der Regel-Analyse weiter und
+hinterlässt eine **interne Notiz** für die IT – der Workflow bleibt nie hängen.
+
+## Architektur
+
+```
+com.elsta.braindesk
+├── entity       JPA/Panache-Entities + Enums (Ticket, TicketComment, TicketAttachment, KnowledgeArticle, AppUser)
+├── repository   Panache-Repositories (u. a. PostgreSQL-Volltextsuche mit gewichtetem tsvector)
+├── service      Business-Logik: TicketService, TicketWorkflow (State-Machine), AttachmentService, KnowledgeService
+├── ai           ChangeRequestAiService (Pipeline), LlmChangeRequestAnalyzer (LangChain4j, Vision),
+│                MockChangeRequestAnalyzer (Fallback), AiSettings
+├── security     CurrentUser, UserResolver (Mock → später OIDC), AccessPolicy (Sichtbarkeit & Rechte)
+├── resource     UI-Controller (Qute + HTMX), JSON-API /api/v1, Fehler-Mapper
+└── web          Type-safe Templates (@CheckedTemplate), View-Models, Template-Extensions
+```
+
+**Stack:** Java 21 · Quarkus 3.40 (LTS) · Hibernate ORM Panache · PostgreSQL 17 · Flyway · Qute ·
+HTMX 2 · Tailwind CSS 4 · Lucide Icons · LangChain4j (OpenAI + Anthropic) · SmallRye Health/OpenAPI.
+
+### Workflow (State-Machine `WorkflowAction`)
+```
+INCIDENT:         OPEN → IN_PROGRESS → RESOLVED  (↺ REOPEN)
+SERVICE_REQUEST:  PENDING_APPROVAL → APPROVED | REJECTED → IN_PROGRESS → RESOLVED
+CHANGE_REQUEST:   DRAFT_AI_REVIEW ⟲ (KI-Rückfragen) → PENDING_APPROVAL → APPROVED | REJECTED → IN_PROGRESS → RESOLVED
+```
+Jede Aktion definiert erlaubte Ausgangsstatus, Zielstatus und *wer* sie auslösen darf
+(Ersteller · Genehmiger · IT · System). Ohne hinterlegte Führungskraft wird automatisch freigegeben.
+Optimistic Locking (`@Version`) verhindert, dass Freigabe und IT-Bearbeitung sich überschreiben.
+
+### Was wir aus Redmine 7 übernommen haben
+| Redmine | BrainDesk |
+|---|---|
+| `WorkflowRule` (Rolle × Tracker × alter/neuer Status) | typsichere Tabelle `WorkflowAction` mit Capacities |
+| `Journal` / `JournalDetail` (Audit-Trail) | `TicketComment` mit `kind=STATUS_CHANGE`, `old_status`/`new_status` |
+| Private Notes | interne Notizen (`internal=true`, nur IT sichtbar) |
+| `Issue#visible?` | zentrale `AccessPolicy` |
+| Attachments mit Digest | Upload mit SHA-256, Magic-Byte-Prüfung, Größenlimit |
+| Tracker | `TicketType` mit eingebautem Freigabe-Verhalten |
+
+Bewusst **nicht** übernommen: frei konfigurierbare Custom Fields, Projekte/Versionen, Zeiterfassung –
+für Endanwender:innen wäre das Clutter. Erweiterbar, wenn nötig.
+
+## Security / Entra ID (OIDC) vorbereiten
+Die gesamte App kennt den Benutzer nur über `CurrentUser`. Für Entra ID:
+1. `quarkus-oidc` hinzufügen, `quarkus.oidc.auth-server-url=https://login.microsoftonline.com/<tenant>/v2.0`,
+   `client-id`, `credentials.secret`, `application-type=web-app` setzen.
+2. Einen `OidcUserResolver implements UserResolver` schreiben, der `SecurityIdentity` (Claims `oid`,
+   `preferred_username`) via `AppUserRepository.findByExternalId/findByEmail` auflöst – und
+   `MockUserResolver` per `@IfBuildProperty(name="braindesk.auth.mode", stringValue="mock")` deaktivieren.
+3. User-Switcher in `base.html` ausblenden.
+
+## Endpunkte
+| Pfad | Zweck |
+|---|---|
+| `/` | Portal-Hub |
+| `/kb`, `/kb/{id}` | Wissensdatenbank |
+| `/tickets/new?type=INCIDENT\|SERVICE_REQUEST`, `/ideas/new` | Neue Anfragen |
+| `/tickets`, `/tickets/{id}` | Liste / IT-Warteschlange, Detail (Timeline + Stepper + Lastenheft) |
+| `/approvals` | Meine Freigaben |
+| `/api/v1/...` | JSON-API (Swagger: `/q/swagger-ui`) |
+| `/q/health` | Health-Checks |
+
+## Tests
+```bash
+./mvnw test
+```
+Unit-Tests für die Workflow-State-Machine und den Fallback-KI-Agenten.
+
+## Deployment
+```bash
+./mvnw package
+docker build -f src/main/docker/Dockerfile.jvm -t elsta/braindesk-jvm .
+docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://<host>:5432/braindesk -e DB_USER=… -e DB_PASSWORD=… \
+           -e OPENAI_API_KEY=… elsta/braindesk-jvm
+```

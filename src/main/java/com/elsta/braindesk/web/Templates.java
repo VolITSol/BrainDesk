@@ -1,0 +1,47 @@
+package com.elsta.braindesk.web;
+
+import com.elsta.braindesk.entity.KbCategory;
+import com.elsta.braindesk.entity.KnowledgeArticle;
+import com.elsta.braindesk.entity.Ticket;
+import com.elsta.braindesk.entity.TicketType;
+import io.quarkus.qute.CheckedTemplate;
+import io.quarkus.qute.TemplateInstance;
+
+import java.util.List;
+
+/**
+ * Type-safe Qute templates (validated at build time). Files live in {@code src/main/resources/templates}.
+ */
+@CheckedTemplate
+public class Templates {
+
+    public static native TemplateInstance home(Views.HomeView v);
+
+    public static native TemplateInstance kbIndex(List<KnowledgeArticle> articles, String q, KbCategory category,
+                                                  List<Views.CategoryCount> categories);
+
+    public static native TemplateInstance kbResults(List<KnowledgeArticle> articles, String q);
+
+    public static native TemplateInstance kbArticle(KnowledgeArticle article, String html, List<KnowledgeArticle> related);
+
+    public static native TemplateInstance kbHelpful(int count);
+
+    public static native TemplateInstance ticketNew(TicketType type, String error, String title, String description,
+                                                    String justification);
+
+    public static native TemplateInstance deflection(List<KnowledgeArticle> articles);
+
+    public static native TemplateInstance ideaNew(String error, String text);
+
+    public static native TemplateInstance ticketList(Views.TicketListView v);
+
+    public static native TemplateInstance ticketRows(List<Ticket> tickets, boolean itMode);
+
+    public static native TemplateInstance ticketDetail(Views.TicketDetailView v);
+
+    public static native TemplateInstance approvals(Views.ApprovalsView v);
+
+    public static native TemplateInstance approvalDecided(Ticket t);
+
+    public static native TemplateInstance error(int status, String title, String message);
+}

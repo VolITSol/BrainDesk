@@ -1,0 +1,42 @@
+# BrainDesk – lokale Infrastruktur
+#   Nur Datenbank (für mvn quarkus:dev):   docker compose up -d
+#   Komplette App ohne lokales Java:        docker compose --profile app up --build
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: braindesk-postgres
+    environment:
+      POSTGRES_DB: braindesk
+      POSTGRES_USER: braindesk
+      POSTGRES_PASSWORD: braindesk
+    ports:
+      - "5432:5432"
+    volumes:
+      - braindesk-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U braindesk -d braindesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: braindesk-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/braindesk
+      DB_USER: braindesk
+      DB_PASSWORD: braindesk
+      BRAINDESK_AI_PROVIDER: ${BRAINDESK_AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "${BRAINDESK_PORT:-8080}:8080"
+
+volumes:
+  braindesk-pgdata:

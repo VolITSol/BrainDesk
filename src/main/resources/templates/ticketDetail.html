@@ -1,0 +1,280 @@
+{#include base}
+{#title}{v.ticket.ticketNumber} · {v.ticket.title}{/title}
+{#page}tickets{/page}
+{#content}
+{#let t=v.ticket}
+<div class="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+  <a href="{#if v.canApprove}/approvals{#else}/tickets{/if}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>Zurück</a>
+
+  <!-- Header -->
+  <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start gap-4 min-w-0">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-{t.type.color}-100 text-{t.type.color}-600"><i data-lucide="{t.type.icon}" class="h-6 w-6"></i></span>
+      <div class="min-w-0">
+        <p class="text-sm text-slate-500 flex flex-wrap items-center gap-2">
+          <span class="font-mono font-semibold text-slate-700">{t.ticketNumber}</span><span>·</span><span>{t.type.label}</span>
+          {#if t.highPriority}<span class="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700">Dringend</span>{/if}
+        </p>
+        <h1 class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{t.title}</h1>
+      </div>
+    </div>
+    <span class="inline-flex items-center gap-2 rounded-full bg-{t.status.color}-50 px-4 py-2 text-sm font-semibold text-{t.status.color}-700 ring-1 ring-{t.status.color}-200">
+      <i data-lucide="{t.status.icon}" class="h-4 w-4"></i>{t.status.label}
+    </span>
+  </div>
+
+  {#if v.awaitingRequester && v.isCreator}
+  <div class="mt-6 flex items-start gap-4 rounded-2xl bg-violet-50 ring-1 ring-violet-200 p-5">
+    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ai-gradient text-white"><i data-lucide="message-circle-question" class="h-5 w-5"></i></span>
+    <div>
+      <p class="font-semibold text-violet-900">Der KI-Assistent hat noch Fragen an dich</p>
+      <p class="text-sm text-violet-800/80">Beantworte sie einfach unten im Antwortfeld – danach geht deine Idee automatisch zur Freigabe.</p>
+    </div>
+  </div>
+  {/if}
+
+  {#if v.canApprove}
+  <!-- Approval box for the manager -->
+  <div class="mt-6 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <i data-lucide="stamp" class="h-6 w-6 text-amber-600"></i>
+        <div>
+          <p class="font-semibold text-slate-900">Deine Freigabe wird benötigt</p>
+          <p class="text-sm text-slate-600">Angefragt von {t.creator.name} ({t.location.label}) · {t.createdAt.ago}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <form method="post" action="/approvals/{t.id}/approve">
+          <button class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"><i data-lucide="check" class="h-4 w-4"></i>Freigeben</button>
+        </form>
+        <details class="relative">
+          <summary class="list-none cursor-pointer inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"><i data-lucide="x" class="h-4 w-4"></i>Ablehnen</summary>
+          <form method="post" action="/approvals/{t.id}/reject" class="absolute right-0 z-10 mt-2 w-80 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-200">
+            <label class="text-sm font-semibold text-slate-900" for="reason-detail">Begründung (Pflicht)</label>
+            <textarea id="reason-detail" name="reason" required rows="3" class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" placeholder="Warum lehnst du ab?"></textarea>
+            <button class="mt-2 w-full rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Ablehnung senden</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </div>
+  {/if}
+
+  <div class="mt-8 grid gap-8 lg:grid-cols-3">
+    <!-- LEFT: timeline -->
+    <section class="lg:col-span-2 space-y-5">
+
+      <!-- Original request -->
+      <article class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
+        <div class="flex items-center gap-3">
+          <span class="grid h-10 w-10 place-items-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700">{t.creator.initials}</span>
+          <div>
+            <p class="font-semibold text-slate-900">{t.creator.name}</p>
+            <p class="text-xs text-slate-500">{t.creator.jobTitle ?: t.creator.role.label} · {t.location.label} · <span title="{t.createdAt.fmt}">{t.createdAt.ago}</span></p>
+          </div>
+          <span class="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Ursprüngliche Anfrage</span>
+        </div>
+        <p class="mt-4 whitespace-pre-line text-slate-700 leading-relaxed">{t.description}</p>
+        {#if t.businessJustification && !t.changeRequest}
+        <div class="mt-4 rounded-2xl bg-slate-50 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Begründung / Nutzen</p>
+          <p class="mt-1 text-sm text-slate-700 whitespace-pre-line">{t.businessJustification}</p>
+        </div>
+        {/if}
+        {#if !v.originalAttachments.isEmpty}
+        <div class="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {#for a in v.originalAttachments}
+          {#include attachmentTile a=a /}
+          {/for}
+        </div>
+        {/if}
+      </article>
+
+      <!-- Timeline -->
+      <ol class="relative space-y-4 before:absolute before:left-5 before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
+        {#for e in v.timeline}
+        {#let c=e.comment}
+        {#if c.event}
+        <li class="relative flex items-center gap-3 pl-1">
+          <span class="relative z-10 grid h-8 w-8 ml-1 place-items-center rounded-full bg-white ring-1 ring-slate-200 text-slate-400">
+            <i data-lucide="{#if c.newStatus}{c.newStatus.icon}{#else}info{/if}" class="h-4 w-4"></i>
+          </span>
+          <p class="text-sm text-slate-500">
+            {c.body}
+            {#if c.newStatus}<span class="ml-1 inline-flex items-center rounded-full bg-{c.newStatus.color}-50 px-2 py-0.5 text-xs font-medium text-{c.newStatus.color}-700">{c.newStatus.label}</span>{/if}
+            <span class="ml-1 text-xs text-slate-400" title="{c.createdAt.fmt}">· {c.createdAt.ago}</span>
+            {#if c.internal}<span class="ml-1 text-xs font-semibold text-amber-600">· intern</span>{/if}
+          </p>
+        </li>
+        {#else if c.ai}
+        <li class="relative flex gap-3" {#if e_isLast}id="latest" data-scroll-latest{/if}>
+          <span class="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full ai-gradient text-white shadow-md shadow-violet-500/30"><i data-lucide="sparkles" class="h-5 w-5"></i></span>
+          <div class="flex-1 rounded-3xl rounded-tl-md bg-gradient-to-br from-violet-50 to-indigo-50 ring-1 ring-violet-200 p-5">
+            <p class="flex items-center gap-2 text-sm">
+              <span class="font-semibold text-violet-900">BrainDesk KI-Assistent</span>
+              <span class="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-600">{#if c.aiQuestion}Rückfrage{#else}Lastenheft erstellt{/if}</span>
+              <span class="ml-auto text-xs text-violet-700/60" title="{c.createdAt.fmt}">{c.createdAt.ago}</span>
+            </p>
+            <p class="mt-2 whitespace-pre-line text-slate-800 leading-relaxed">{c.body}</p>
+          </div>
+        </li>
+        {#else}
+        <li class="relative flex gap-3" {#if e_isLast}id="latest" data-scroll-latest{/if}>
+          <span class="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-{c.tone}-100 text-sm font-bold text-{c.tone}-700 ring-4 ring-slate-50">{#if c.author}{c.author.initials}{#else}?{/if}</span>
+          <div class="flex-1 rounded-3xl rounded-tl-md p-5 {#if c.internal}bg-amber-50 ring-1 ring-amber-200{#else}bg-white ring-1 ring-slate-200{/if}">
+            <p class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="font-semibold text-slate-900">{c.authorName}</span>
+              {#if c.roleLabel}<span class="rounded-full bg-{c.tone}-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-{c.tone}-700">{c.roleLabel}</span>{/if}
+              {#if c.internal}<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700"><i data-lucide="lock" class="h-3 w-3"></i>Interne Notiz</span>{/if}
+              <span class="ml-auto text-xs text-slate-400" title="{c.createdAt.fmt}">{c.createdAt.ago}</span>
+            </p>
+            <p class="mt-2 whitespace-pre-line text-slate-700 leading-relaxed">{c.body}</p>
+            {#if !e.attachments.isEmpty}
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {#for a in e.attachments}
+              {#include attachmentTile a=a /}
+              {/for}
+            </div>
+            {/if}
+          </div>
+        </li>
+        {/if}
+        {/let}
+        {/for}
+      </ol>
+
+      <!-- Reply box -->
+      {#if v.canComment && !t.status.closed}
+      <form class="rounded-3xl bg-white ring-1 ring-slate-200 p-5 {#if v.awaitingRequester && v.isCreator}ring-2 ring-violet-400{/if}"
+            hx-post="/tickets/{t.id}/comments" hx-encoding="multipart/form-data" hx-indicator="#reply-indicator" hx-disabled-elt="find button[type=submit]">
+        <label for="reply" class="text-sm font-semibold text-slate-900">
+          {#if v.awaitingRequester && v.isCreator}Deine Antwort an den KI-Assistenten{#else}Nachricht schreiben{/if}
+        </label>
+        <textarea id="reply" name="body" rows="3" data-autosize
+                  placeholder="{#if v.awaitingRequester && v.isCreator}Antworte einfach in eigenen Worten …{#else}Rückfrage, Info oder Update …{/if}"
+                  class="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <div data-dropzone class="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 hover:border-indigo-300">
+          <i data-lucide="paperclip" class="h-4 w-4"></i>Datei anhängen (oder Screenshot mit Strg+V einfügen)
+          <input type="file" name="files" multiple accept="image/*,application/pdf,text/plain" class="sr-only">
+        </div>
+        <div data-preview class="mt-3 flex flex-wrap gap-3"></div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          {#if v.canInternal}
+          <label class="inline-flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+            <input type="checkbox" name="internal" class="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+            <i data-lucide="lock" class="h-4 w-4 text-amber-500"></i>Interne Notiz (nur IT sichtbar)
+          </label>
+          {#else}<span></span>{/if}
+          <div class="flex items-center gap-3">
+            <span id="reply-indicator" class="htmx-indicator inline-flex items-center gap-2 text-sm text-violet-700">
+              <i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>{#if v.awaitingRequester && v.isCreator}KI-Assistent wertet deine Antwort aus …{#else}Wird gesendet …{/if}
+            </span>
+            <button type="submit" class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 {#if v.awaitingRequester && v.isCreator}ai-gradient{#else}bg-slate-900 hover:bg-slate-800{/if}">
+              <i data-lucide="send" class="h-4 w-4"></i>Senden
+            </button>
+          </div>
+        </div>
+      </form>
+      {/if}
+    </section>
+
+    <!-- RIGHT: info box -->
+    <aside class="space-y-5 lg:sticky lg:top-24 self-start">
+      <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Fortschritt</h2>
+        <ol class="mt-4 space-y-0">
+          {#for s in v.steps}
+          <li class="relative flex gap-3 pb-5 last:pb-0">
+            {#if !s_isLast}<span class="absolute left-[13px] top-7 bottom-0 w-0.5 {#if s.done}bg-emerald-400{#else}bg-slate-200{/if}"></span>{/if}
+            {#if s.done}
+            <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><i data-lucide="check" class="h-4 w-4"></i></span>
+            {#else if s.current}
+            <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-indigo-600 text-white ring-4 ring-indigo-100"><span class="h-2 w-2 rounded-full bg-white ai-pulse"></span></span>
+            {#else if s.failed}
+            <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rose-500 text-white"><i data-lucide="x" class="h-4 w-4"></i></span>
+            {#else}
+            <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white ring-2 ring-slate-200"></span>
+            {/if}
+            <span class="pt-0.5 text-sm {#if s.current}font-semibold text-slate-900{#else if s.failed}font-semibold text-rose-700{#else if s.done}text-slate-700{#else}text-slate-400{/if}">{s.label}</span>
+          </li>
+          {/for}
+        </ol>
+      </div>
+
+      <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Details</h2>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Erstellt von</dt><dd class="font-medium text-slate-900 text-right">{t.creator.name}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Standort</dt><dd class="font-medium text-slate-900 flex items-center gap-1"><i data-lucide="map-pin" class="h-3.5 w-3.5 text-slate-400"></i>{t.location.label}</dd></div>
+          {#if t.type.requiresApproval}
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Genehmiger</dt><dd class="font-medium text-slate-900 text-right">{#if t.approver}{t.approver.name}{#else}<span class="text-slate-400">{#if t.status.code == 'DRAFT_AI_REVIEW'}nach KI-Klärung{#else}automatisch{/if}</span>{/if}</dd></div>
+          {/if}
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Bearbeiter</dt><dd class="font-medium text-slate-900 text-right">{#if t.assignee}{t.assignee.name}{#else}<span class="text-slate-400">noch offen</span>{/if}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Dringlichkeit</dt><dd class="font-medium {#if t.highPriority}text-rose-600{#else}text-slate-900{/if}">{t.priority.label}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Erstellt</dt><dd class="text-slate-700">{t.createdAt.fmt}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Aktualisiert</dt><dd class="text-slate-700">{t.updatedAt.fmt}</dd></div>
+        </dl>
+        {#if t.rejectionReason}
+        <div class="mt-4 rounded-2xl bg-rose-50 p-4 text-sm">
+          <p class="font-semibold text-rose-800">Ablehnungsgrund</p>
+          <p class="mt-1 text-rose-700 whitespace-pre-line">{t.rejectionReason}</p>
+        </div>
+        {/if}
+      </div>
+
+      {#if v.isIt}
+      <div class="rounded-3xl bg-slate-900 p-6 text-white">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-white/60 flex items-center gap-2"><i data-lucide="wrench" class="h-4 w-4"></i>IT-Aktionen</h2>
+        <div class="mt-4 flex flex-col gap-2">
+          {#for a in v.actions}
+          <form method="post" action="/tickets/{t.id}/actions/{a.code}">
+            <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold {#if a_isFirst}bg-white text-slate-900 hover:bg-slate-100{#else}bg-white/10 ring-1 ring-white/20 hover:bg-white/20{/if}">{a.label}</button>
+          </form>
+          {#else}
+          <p class="text-sm text-white/60">{#if t.status.code == 'PENDING_APPROVAL'}Wartet noch auf die Freigabe.{#else if t.status.code == 'DRAFT_AI_REVIEW'}KI-Assistent klärt noch Details mit {t.creator.firstName}.{#else}Keine Aktionen verfügbar.{/if}</p>
+          {/for}
+          <form method="post" action="/tickets/{t.id}/priority" class="mt-2">
+            <input type="hidden" name="priority" value="{#if t.highPriority}NORMAL{#else}HIGH{/if}">
+            <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white/70 hover:text-white hover:bg-white/10">
+              <i data-lucide="flame" class="h-3.5 w-3.5"></i>{#if t.highPriority}Dringlichkeit auf „Normal“{#else}Als dringend markieren{/if}
+            </button>
+          </form>
+        </div>
+      </div>
+      {#else if !v.actions.isEmpty}
+      <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
+        {#for a in v.actions}
+        <form method="post" action="/tickets/{t.id}/actions/{a.code}">
+          <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200"><i data-lucide="rotate-ccw" class="h-4 w-4"></i>{a.label}</button>
+        </form>
+        {/for}
+        <p class="mt-2 text-xs text-slate-500 text-center">Problem doch nicht gelöst? Öffne das Ticket wieder.</p>
+      </div>
+      {/if}
+
+      {#if t.changeRequest}
+      <div class="rounded-3xl bg-white ring-1 ring-violet-200 overflow-hidden">
+        <div class="ai-gradient px-6 py-4 text-white flex items-center justify-between">
+          <h2 class="font-bold flex items-center gap-2"><i data-lucide="notebook-pen" class="h-5 w-5"></i>KI-Lastenheft</h2>
+          <span class="text-[10px] font-semibold uppercase tracking-wide text-white/70">{v.aiEngine}</span>
+        </div>
+        <div class="p-6">
+          {#if v.specHtml}
+          <div class="prose-bd prose-compact">{v.specHtml.raw}</div>
+          {#else}
+          <div class="text-center py-4">
+            <i data-lucide="hourglass" class="mx-auto h-8 w-8 text-violet-300 ai-pulse"></i>
+            <p class="mt-3 text-sm text-slate-500">Wird erstellt, sobald alle Rückfragen geklärt sind.</p>
+            <p class="mt-1 text-xs text-slate-400">Klärungsrunde {t.aiClarificationRound} von {inject:aiSettings.maxClarificationRounds}</p>
+          </div>
+          {/if}
+        </div>
+      </div>
+      {/if}
+    </aside>
+  </div>
+</div>
+{/let}
+{/content}
+{/include}

@@ -1,0 +1,57 @@
+{#include base}
+{#title}Wissensdatenbank{/title}
+{#page}kb{/page}
+{#content}
+<div class="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold text-indigo-600 flex items-center gap-1.5"><i data-lucide="book-open" class="h-4 w-4"></i>Wissensdatenbank</p>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Hilfe zur Selbsthilfe</h1>
+      <p class="mt-1 text-slate-500">Anleitungen und Lösungen für die häufigsten Fragen.</p>
+    </div>
+  </div>
+
+  <form class="mt-8" hx-get="/kb/search" hx-target="#kb-results" hx-trigger="input changed delay:300ms from:input[name=q], search from:input[name=q], change from:input[name=category]" hx-push-url="false">
+    <div class="flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500">
+      <i data-lucide="search" class="h-5 w-5 text-slate-400"></i>
+      <input type="search" name="q" value="{q}" autocomplete="off" data-search-input autofocus
+             placeholder="Wonach suchst du? z. B. VPN, Drucker, Mandant wechseln …"
+             class="w-full bg-transparent placeholder:text-slate-400 focus:outline-none">
+      <i data-lucide="loader-circle" class="htmx-indicator h-5 w-5 text-indigo-500 animate-spin"></i>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-2">
+      <label class="cursor-pointer">
+        <input type="radio" name="category" value="" class="peer sr-only" {#if !category}checked{/if}>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600 transition">
+          <i data-lucide="layout-grid" class="h-4 w-4"></i>Alle
+        </span>
+      </label>
+      {#for c in categories}
+      <label class="cursor-pointer">
+        <input type="radio" name="category" value="{c.category.code}" class="peer sr-only" {#if category && category.code == c.category.code}checked{/if}>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600 transition">
+          <i data-lucide="{c.category.icon}" class="h-4 w-4"></i>{c.category.label}<span class="opacity-60">{c.count}</span>
+        </span>
+      </label>
+      {/for}
+    </div>
+  </form>
+
+  <div id="kb-results" class="mt-6">
+    {#include kbResults articles=articles q=q /}
+  </div>
+
+  <div class="mt-10 rounded-3xl bg-gradient-to-r from-slate-900 to-indigo-900 p-8 text-white flex flex-wrap items-center justify-between gap-6">
+    <div>
+      <h2 class="text-xl font-bold">Nicht das Richtige dabei?</h2>
+      <p class="text-white/70 mt-1">Dann melde dich direkt bei uns – wir kümmern uns darum.</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a href="/tickets/new?type=INCIDENT" class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-100">Störung melden</a>
+      <a href="/tickets/new?type=SERVICE_REQUEST" class="rounded-xl bg-white/10 ring-1 ring-white/30 px-5 py-2.5 text-sm font-semibold hover:bg-white/20">Bestellung / Berechtigung</a>
+    </div>
+  </div>
+</div>
+{/content}
+{/include}
