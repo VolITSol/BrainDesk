@@ -4,3 +4,8 @@ target/
 .vscode/
 .env
 redmine-7.0.3/
+
+# Nur Source Code versionieren – Dokumente, CD-Material und Schulungen bleiben lokal
+CD/
+docs/
+dokus/
