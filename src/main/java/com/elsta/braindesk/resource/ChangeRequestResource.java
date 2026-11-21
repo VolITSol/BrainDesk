@@ -41,11 +41,12 @@ public class ChangeRequestResource {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Object submit(@RestForm String text,
                          @RestForm("files") List<FileUpload> files,
-                         @RestForm("sketch") FileUpload sketch) {
+                         @RestForm("sketch") FileUpload sketch,
+                         @RestForm("watcherIds") List<Long> watcherIds) {
         Ticket t;
         try {
             t = ticketService.createChangeRequest(text, currentUser.get(), files,
-                    sketch != null && sketch.size() > 0 ? sketch : null);
+                    sketch != null && sketch.size() > 0 ? sketch : null, watcherIds);
         } catch (WorkflowException e) {
             return Templates.ideaNew(e.getMessage(), text == null ? "" : text);
         }

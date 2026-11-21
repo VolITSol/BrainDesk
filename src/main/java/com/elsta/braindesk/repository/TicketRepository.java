@@ -22,10 +22,13 @@ public class TicketRepository implements PanacheRepository<Ticket> {
         return "ELSTA-%d-%04d".formatted(Year.now().getValue(), next.longValue());
     }
 
+    /** "Mine" = created by the user or watched by the user. */
+    private static final String MINE = "(creator = ?1 or id in (select w.ticket.id from TicketWatcher w where w.user = ?1))";
+
     public List<Ticket> listByCreator(AppUser creator, boolean openOnly, int limit) {
         String q = openOnly
-                ? "creator = ?1 and status not in (?2) order by updatedAt desc"
-                : "creator = ?1 order by updatedAt desc";
+                ? MINE + " and status not in (?2) order by updatedAt desc"
+                : MINE + " order by updatedAt desc";
         var query = openOnly
                 ? find(q, creator, List.of(TicketStatus.RESOLVED, TicketStatus.REJECTED))
                 : find(q, creator);
@@ -37,8 +40,11 @@ public class TicketRepository implements PanacheRepository<Ticket> {
     }
 
     public List<Ticket> decidedBy(AppUser approver, int limit) {
-        return find("approver = ?1 and status <> ?2 and status <> ?3 order by updatedAt desc",
-                approver, TicketStatus.PENDING_APPROVAL, TicketStatus.DRAFT_AI_REVIEW).page(0, limit).list();
+        // decided in any stage of an approval chain, or (older tickets without chain) last approver
+        return find("(id in (select a.ticket.id from TicketApproval a where a.approver = ?1 and a.decision in ?2))"
+                        + " or (approver = ?1 and status not in ?3) order by updatedAt desc",
+                approver, List.of(ApprovalDecision.APPROVED, ApprovalDecision.REJECTED),
+                List.of(TicketStatus.PENDING_APPROVAL, TicketStatus.DRAFT_AI_REVIEW)).page(0, limit).list();
     }
 
     public long countPendingApprovals(AppUser approver) {
@@ -50,7 +56,7 @@ public class TicketRepository implements PanacheRepository<Ticket> {
         StringBuilder q = new StringBuilder("1 = 1");
         Parameters p = new Parameters();
         if (f.creator() != null) {
-            q.append(" and creator = :creator");
+            q.append(" and (creator = :creator or id in (select w.ticket.id from TicketWatcher w where w.user = :creator))");
             p.and("creator", f.creator());
         }
         if (f.statuses() != null && !f.statuses().isEmpty()) {

@@ -72,6 +72,12 @@
         </div>
       </div>
 
+      <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-5">
+        <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="eye" class="h-5 w-5 text-violet-500"></i>Beobachter:innen <span class="text-sm font-normal text-slate-400">(optional)</span></h2>
+        <p class="text-sm text-slate-500">Kolleg:innen, die die Idee mitverfolgen und mitschreiben sollen.</p>
+        <div class="mt-3">{#include userPicker users=inject:currentUser.otherUsers /}</div>
+      </div>
+
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl bg-slate-900 p-5 text-white">
         <p class="flex items-center gap-3 text-sm text-white/80">
           <i data-lucide="shield-check" class="h-5 w-5 text-emerald-400 shrink-0"></i>

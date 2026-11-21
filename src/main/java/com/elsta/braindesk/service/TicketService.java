@@ -1,7 +1,12 @@
 package com.elsta.braindesk.service;
 
 import com.elsta.braindesk.entity.*;
+import com.elsta.braindesk.repository.AppUserRepository;
+import com.elsta.braindesk.repository.TicketApprovalRepository;
 import com.elsta.braindesk.repository.TicketRepository;
+import com.elsta.braindesk.repository.TicketWatcherRepository;
+import com.elsta.braindesk.request.RequestCategory;
+import com.elsta.braindesk.request.RequestFormService;
 import com.elsta.braindesk.security.AccessPolicy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -10,7 +15,11 @@ import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 
 /** Business logic for tickets (creation, comments, approvals, IT processing). */
 @ApplicationScoped
@@ -31,8 +40,25 @@ public class TicketService {
     @Inject
     AccessPolicy policy;
 
+    @Inject
+    RequestFormService requestForms;
+
+    @Inject
+    AppUserRepository users;
+
+    @Inject
+    TicketApprovalRepository approvals;
+
+    @Inject
+    TicketWatcherRepository watchers;
+
+    /**
+     * @param category    kind of service request (null for incidents)
+     * @param requestData JSON of the structured request form (ignored for "Sonstiges")
+     */
     public record NewTicket(TicketType type, String title, String description, String businessJustification,
-                            Priority priority) {
+                            Priority priority, RequestCategory category, String requestData,
+                            List<Long> watcherIds) {
     }
 
     public Ticket get(Long id) {
@@ -49,26 +75,47 @@ public class TicketService {
         if (input.type() == TicketType.CHANGE_REQUEST) {
             throw new IllegalArgumentException("Change Requests werden über den KI-Assistenten erstellt");
         }
-        require(input.title(), "Bitte gib einen kurzen Titel ein.");
-        require(input.description(), "Bitte beschreibe kurz dein Anliegen.");
-        if (input.type() == TicketType.SERVICE_REQUEST) {
-            require(input.businessJustification(), "Bitte beschreibe kurz, wofür du das brauchst – das hilft deiner Führungskraft bei der Freigabe.");
-        }
+        boolean serviceRequest = input.type() == TicketType.SERVICE_REQUEST;
+        RequestCategory category = serviceRequest
+                ? (input.category() == null ? RequestCategory.OTHER : input.category()) : null;
 
         Ticket t = newTicket(input.type(), creator);
-        t.title = trim(input.title(), 200);
-        t.description = input.description().trim();
-        t.businessJustification = blankToNull(input.businessJustification());
+        t.requestCategory = category;
+        AppUser departmentHead = null;
+        if (category != null && !category.isFreeText()) {
+            RequestFormService.Submission form = requestForms.validate(category, input.requestData());
+            departmentHead = form.departmentHead();
+            t.title = trim(form.title(), 200);
+            t.description = form.description();
+            t.businessJustification = blankToNull(form.justification());
+            t.requestData = form.json();
+        } else {
+            require(input.title(), "Bitte gib einen kurzen Titel ein.");
+            require(input.description(), "Bitte beschreibe kurz dein Anliegen.");
+            if (serviceRequest) {
+                require(input.businessJustification(), "Bitte beschreibe kurz, wofür du das brauchst – das hilft deiner Führungskraft bei der Freigabe.");
+            }
+            t.title = trim(input.title(), 200);
+            t.description = input.description().trim();
+            t.businessJustification = blankToNull(input.businessJustification());
+        }
         t.priority = input.priority() == null ? Priority.NORMAL : input.priority();
         tickets.persist(t);
-        workflow.route(t);
+        workflow.route(t, departmentHead);
         attachments.storeAll(t, null, creator, files, AttachmentSource.UPLOAD);
+        List<Long> watcherIds = new ArrayList<>(input.watcherIds() == null ? List.of() : input.watcherIds());
+        if (category != null && category.twoStageApproval) {
+            // HR process: Personalabteilung follows on-/offboarding tickets automatically
+            users.listHr().forEach(u -> watcherIds.add(u.id));
+        }
+        addWatchersInternal(t, creator, watcherIds);
         return t;
     }
 
     /** Creates a change request draft – the AI agent evaluates it afterwards. */
     @Transactional
-    public Ticket createChangeRequest(String text, AppUser creator, List<FileUpload> files, FileUpload sketch) {
+    public Ticket createChangeRequest(String text, AppUser creator, List<FileUpload> files, FileUpload sketch,
+                                      List<Long> watcherIds) {
         require(text, "Bitte beschreibe in ein paar Sätzen, was dich stört oder was du dir wünschst.");
         Ticket t = newTicket(TicketType.CHANGE_REQUEST, creator);
         t.title = provisionalTitle(text);
@@ -79,6 +126,7 @@ public class TicketService {
         if (sketch != null) {
             attachments.storeAll(t, null, creator, List.of(sketch), AttachmentSource.SKETCH);
         }
+        addWatchersInternal(t, creator, watcherIds);
         return t;
     }
 
@@ -108,11 +156,36 @@ public class TicketService {
                 && !isInternal;
     }
 
+    /**
+     * Approves the current stage. If another stage follows (e.g. Geschäftsführung after Abteilungsleitung),
+     * the ticket stays in PENDING_APPROVAL and moves to the next approver; otherwise it goes to IT.
+     */
     @Transactional
     public Ticket approve(Long ticketId, AppUser approver, String note) {
         Ticket t = get(ticketId);
-        workflow.transition(t, WorkflowAction.APPROVE, approver,
-                approver.name + " hat freigegeben – das Ticket ist jetzt bei der IT");
+        // validates status and that the actor is the current approver
+        WorkflowAction.APPROVE.apply(t.status, workflow.capacitiesOf(t, approver));
+        LocalDateTime now = LocalDateTime.now();
+        TicketApproval current = approvals.current(t).orElse(null);
+        if (current != null) {
+            current.decision = ApprovalDecision.APPROVED;
+            current.decidedAt = now;
+            current.note = blankToNull(note);
+        }
+        TicketApproval next = current == null ? null : approvals.nextWaiting(t).orElse(null);
+        if (next != null) {
+            next.decision = ApprovalDecision.PENDING;
+            t.approver = next.approver;
+            t.updatedAt = now;
+            timeline.statusChange(t, approver, TicketStatus.PENDING_APPROVAL, TicketStatus.PENDING_APPROVAL,
+                    approver.name + " hat freigegeben (Stufe " + current.stage + " · " + current.label
+                            + ") – weiter an " + next.approver.name + " (" + next.label + ")");
+        } else {
+            workflow.transition(t, WorkflowAction.APPROVE, approver,
+                    approver.name + " hat freigegeben" + (current != null && current.stage > 1
+                            ? " (Stufe " + current.stage + " · " + current.label + ")" : "")
+                            + " – das Ticket ist jetzt bei der IT");
+        }
         if (note != null && !note.isBlank()) {
             timeline.comment(t, approver, note.trim(), false);
         }
@@ -123,7 +196,17 @@ public class TicketService {
     public Ticket reject(Long ticketId, AppUser approver, String reason) {
         require(reason, "Bitte gib eine Begründung für die Ablehnung an.");
         Ticket t = get(ticketId);
-        workflow.transition(t, WorkflowAction.REJECT, approver, approver.name + " hat abgelehnt");
+        TicketApproval current = approvals.current(t).orElse(null);
+        workflow.transition(t, WorkflowAction.REJECT, approver, approver.name + " hat abgelehnt"
+                + (current != null && approvals.countFor(t) > 1 ? " (Stufe " + current.stage + " · " + current.label + ")" : ""));
+        if (current != null) {
+            current.decision = ApprovalDecision.REJECTED;
+            current.decidedAt = LocalDateTime.now();
+            current.note = reason.trim();
+        }
+        approvals.listFor(t.id).stream()
+                .filter(a -> a.decision == ApprovalDecision.WAITING)
+                .forEach(a -> a.decision = ApprovalDecision.CANCELLED);
         t.rejectionReason = reason.trim();
         timeline.comment(t, approver, "Begründung der Ablehnung: " + reason.trim(), false);
         return t;
@@ -165,6 +248,67 @@ public class TicketService {
             timeline.system(t, actor.name + " hat die Dringlichkeit auf „" + priority.label + "“ gesetzt");
         }
         return t;
+    }
+
+    // ------------------------------------------------------------------ watchers (Beobachter:innen)
+
+    @Transactional
+    public Ticket addWatchers(Long ticketId, AppUser actor, List<Long> userIds) {
+        Ticket t = get(ticketId);
+        if (!policy.canManageWatchers(t, actor)) {
+            throw new ForbiddenException("Du darfst bei diesem Ticket keine Beobachter:innen hinzufügen.");
+        }
+        if (userIds == null || userIds.isEmpty()) {
+            throw new WorkflowException("Bitte wähle mindestens eine Person aus.");
+        }
+        List<AppUser> added = addWatchersInternal(t, actor, userIds);
+        if (!added.isEmpty()) {
+            t.updatedAt = LocalDateTime.now();
+        }
+        return t;
+    }
+
+    @Transactional
+    public Ticket removeWatcher(Long ticketId, AppUser actor, Long userId) {
+        Ticket t = get(ticketId);
+        boolean self = Objects.equals(actor.id, userId);
+        if (!self && !policy.canManageWatchers(t, actor)) {
+            throw new ForbiddenException("Du darfst diese Beobachter:in nicht entfernen.");
+        }
+        AppUser user = users.findById(userId);
+        if (user != null && watchers.remove(t, user) > 0) {
+            timeline.system(t, self
+                    ? user.name + " beobachtet das Ticket nicht mehr"
+                    : actor.name + " hat " + user.name + " als Beobachter:in entfernt");
+        }
+        return t;
+    }
+
+    /** Adds watchers (skipping the creator, inactive users and duplicates) and writes one timeline entry. */
+    private List<AppUser> addWatchersInternal(Ticket t, AppUser actor, List<Long> userIds) {
+        List<AppUser> added = new ArrayList<>();
+        if (userIds == null) {
+            return added;
+        }
+        for (Long id : new LinkedHashSet<>(userIds)) {
+            AppUser u = id == null ? null : users.findById(id);
+            if (u == null || !u.active || Objects.equals(u.id, t.creator.id) || watchers.isWatching(t, u)) {
+                continue;
+            }
+            TicketWatcher w = new TicketWatcher();
+            w.ticket = t;
+            w.user = u;
+            w.addedBy = actor;
+            watchers.persist(w);
+            added.add(u);
+        }
+        if (!added.isEmpty()) {
+            String names = String.join(", ", added.stream().map(u -> u.name).toList());
+            timeline.system(t, (Objects.equals(actor.id, added.get(0).id) && added.size() == 1)
+                    ? names + " beobachtet jetzt das Ticket"
+                    : actor.name + " hat " + names + " als Beobachter:in hinzugefügt");
+        }
+        return added;
     }
 
     private Ticket newTicket(TicketType type, AppUser creator) {

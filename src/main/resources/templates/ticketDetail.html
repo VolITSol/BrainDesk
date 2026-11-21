@@ -12,7 +12,7 @@
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-{t.type.color}-100 text-{t.type.color}-600"><i data-lucide="{t.type.icon}" class="h-6 w-6"></i></span>
       <div class="min-w-0">
         <p class="text-sm text-slate-500 flex flex-wrap items-center gap-2">
-          <span class="font-mono font-semibold text-slate-700">{t.ticketNumber}</span><span>·</span><span>{t.type.label}</span>
+          <span class="font-mono font-semibold text-slate-700">{t.ticketNumber}</span><span>·</span><span>{t.type.label}{#if t.requestCategory} · {t.requestCategory.label}{/if}</span>
           {#if t.highPriority}<span class="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700">Dringend</span>{/if}
         </p>
         <h1 class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{t.title}</h1>
@@ -40,7 +40,9 @@
       <div class="flex items-center gap-3">
         <i data-lucide="stamp" class="h-6 w-6 text-amber-600"></i>
         <div>
-          <p class="font-semibold text-slate-900">Deine Freigabe wird benötigt</p>
+          <p class="font-semibold text-slate-900">Deine Freigabe wird benötigt
+            {#if v.multiStage && v.currentApproval}<span class="ml-1 rounded-full bg-amber-200/70 px-2 py-0.5 text-xs font-semibold text-amber-900">Stufe {v.currentApproval.stage} von {v.approvals.size} · {v.currentApproval.label}</span>{/if}
+          </p>
           <p class="text-sm text-slate-600">Angefragt von {t.creator.name} ({t.location.label}) · {t.createdAt.ago}</p>
         </div>
       </div>
@@ -75,8 +77,33 @@
           </div>
           <span class="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Ursprüngliche Anfrage</span>
         </div>
+        {#if t.hasRequestForm}
+        <div class="mt-5 flex items-center gap-2">
+          <span class="inline-flex items-center gap-2 rounded-full bg-{t.requestCategory.color}-50 px-3 py-1 text-sm font-semibold text-{t.requestCategory.color}-700 ring-1 ring-{t.requestCategory.color}-200">
+            <i data-lucide="{t.requestCategory.icon}" class="h-4 w-4"></i>Anforderung: {t.requestCategory.label}
+          </span>
+        </div>
+        <div class="mt-4 space-y-4">
+          {#for s in v.requestSections}
+          <section class="rounded-2xl ring-1 ring-slate-200 overflow-hidden">
+            <h3 class="flex items-center gap-2 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <i data-lucide="{s.icon}" class="h-4 w-4 text-slate-400"></i>{s.title}
+            </h3>
+            <dl class="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-2">
+              {#for e in s.entries}
+              <div class="{#if e.wide}sm:col-span-2{/if}">
+                <dt class="text-xs text-slate-500">{e.label}</dt>
+                <dd class="mt-0.5 text-sm font-medium text-slate-900 whitespace-pre-line">{e.value}</dd>
+              </div>
+              {/for}
+            </dl>
+          </section>
+          {/for}
+        </div>
+        {#else}
         <p class="mt-4 whitespace-pre-line text-slate-700 leading-relaxed">{t.description}</p>
-        {#if t.businessJustification && !t.changeRequest}
+        {/if}
+        {#if t.businessJustification && !t.changeRequest && !t.hasRequestForm}
         <div class="mt-4 rounded-2xl bg-slate-50 p-4">
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Begründung / Nutzen</p>
           <p class="mt-1 text-sm text-slate-700 whitespace-pre-line">{t.businessJustification}</p>
@@ -207,7 +234,7 @@
         <dl class="mt-4 space-y-3 text-sm">
           <div class="flex justify-between gap-4"><dt class="text-slate-500">Erstellt von</dt><dd class="font-medium text-slate-900 text-right">{t.creator.name}</dd></div>
           <div class="flex justify-between gap-4"><dt class="text-slate-500">Standort</dt><dd class="font-medium text-slate-900 flex items-center gap-1"><i data-lucide="map-pin" class="h-3.5 w-3.5 text-slate-400"></i>{t.location.label}</dd></div>
-          {#if t.type.requiresApproval}
+          {#if t.type.requiresApproval && v.approvals.isEmpty}
           <div class="flex justify-between gap-4"><dt class="text-slate-500">Genehmiger</dt><dd class="font-medium text-slate-900 text-right">{#if t.approver}{t.approver.name}{#else}<span class="text-slate-400">{#if t.status.code == 'DRAFT_AI_REVIEW'}nach KI-Klärung{#else}automatisch{/if}</span>{/if}</dd></div>
           {/if}
           <div class="flex justify-between gap-4"><dt class="text-slate-500">Bearbeiter</dt><dd class="font-medium text-slate-900 text-right">{#if t.assignee}{t.assignee.name}{#else}<span class="text-slate-400">noch offen</span>{/if}</dd></div>
@@ -220,6 +247,58 @@
           <p class="font-semibold text-rose-800">Ablehnungsgrund</p>
           <p class="mt-1 text-rose-700 whitespace-pre-line">{t.rejectionReason}</p>
         </div>
+        {/if}
+      </div>
+
+      {#if !v.approvals.isEmpty}
+      <!-- Approval chain -->
+      <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{#if v.multiStage}Freigabe in {v.approvals.size} Stufen{#else}Freigabe{/if}</h2>
+        <ol class="mt-4 space-y-3">
+          {#for a in v.approvals}
+          <li class="flex items-start gap-3">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-{a.decision.color}-100 text-{a.decision.color}-700 {#if a.decision.code == 'PENDING'}ring-4 ring-amber-100{/if}">
+              <i data-lucide="{a.decision.icon}" class="h-4 w-4"></i>
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-slate-500">{#if v.multiStage}Stufe {a.stage} · {/if}{a.label}</p>
+              <p class="text-sm font-semibold text-slate-900">{a.approver.name}</p>
+              <p class="text-xs text-{a.decision.color}-700">{a.decision.label}{#if a.decidedAt} · {a.decidedAt.fmt}{/if}</p>
+            </div>
+          </li>
+          {/for}
+        </ol>
+      </div>
+      {/if}
+
+      <!-- Watchers -->
+      <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
+        <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500"><i data-lucide="eye" class="h-4 w-4"></i>Beobachter:innen</h2>
+        {#if v.watchers.isEmpty}
+        <p class="mt-3 text-sm text-slate-400">Noch niemand.</p>
+        {#else}
+        <ul class="mt-3 space-y-2">
+          {#for w in v.watchers}
+          <li class="flex items-center gap-3">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">{w.initials}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium text-slate-900">{w.name}</span>
+              <span class="block truncate text-xs text-slate-500">{w.jobTitle ?: w.role.label} · {w.location.label}</span>
+            </span>
+            {#if v.canManageWatchers || w.id == inject:currentUser.user.id}
+            <form method="post" action="/tickets/{t.id}/watchers/{w.id}/remove">
+              <button class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="{#if w.id == inject:currentUser.user.id}Nicht mehr beobachten{#else}Entfernen{/if}"><i data-lucide="x" class="h-4 w-4"></i></button>
+            </form>
+            {/if}
+          </li>
+          {/for}
+        </ul>
+        {/if}
+        {#if v.canManageWatchers && !v.watcherCandidates.isEmpty}
+        <form method="post" action="/tickets/{t.id}/watchers" class="mt-4 space-y-2">
+          {#include userPicker users=v.watcherCandidates /}
+          <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200"><i data-lucide="user-plus" class="h-4 w-4"></i>Hinzufügen</button>
+        </form>
         {/if}
       </div>
 

@@ -70,11 +70,23 @@ public final class Views {
     public record TicketDetailView(Ticket ticket, List<TimelineEntry> timeline, List<AttachmentInfo> originalAttachments,
                                    List<Step> steps, List<WorkflowAction> actions, String specHtml,
                                    boolean canApprove, boolean canComment, boolean canInternal, boolean isCreator,
-                                   boolean isIt, boolean awaitingRequester, String aiEngine) {
+                                   boolean isIt, boolean awaitingRequester, String aiEngine,
+                                   List<com.elsta.braindesk.request.RequestFormService.Section> requestSections,
+                                   List<TicketApproval> approvals, List<AppUser> watchers,
+                                   List<AppUser> watcherCandidates, boolean canManageWatchers, boolean isWatcher) {
+        /** Stage currently waiting for a decision (null if none). */
+        public TicketApproval getCurrentApproval() {
+            return approvals.stream().filter(a -> a.decision == ApprovalDecision.PENDING).findFirst().orElse(null);
+        }
+
+        public boolean isMultiStage() {
+            return approvals.size() > 1;
+        }
     }
 
     @TemplateData
-    public record ApprovalsView(List<Ticket> pending, List<Ticket> decided) {
+    /** @param stageInfo ticket id -> e.g. "Stufe 2 von 2 · Geschäftsführung" (multi-stage approvals only) */
+    public record ApprovalsView(List<Ticket> pending, List<Ticket> decided, java.util.Map<Long, String> stageInfo) {
     }
 
     /** Status stepper for the ticket detail page. */

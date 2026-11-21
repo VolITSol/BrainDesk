@@ -21,6 +21,10 @@ public enum TicketType {
         this.requiresApproval = requiresApproval;
     }
 
+    public boolean isServiceRequest() {
+        return this == SERVICE_REQUEST;
+    }
+
     /** Constant name, handy for comparisons in templates. */
     public String getCode() {
         return name();

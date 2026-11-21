@@ -45,6 +45,14 @@ public class AppUser extends PanacheEntityBase {
     @Column(nullable = false)
     public boolean active = true;
 
+    /** Geschäftsführung – second approval stage for on-/offboarding. */
+    @Column(name = "managing_director", nullable = false)
+    public boolean managingDirector;
+
+    /** Personalabteilung – automatically watches on-/offboarding tickets. */
+    @Column(nullable = false)
+    public boolean hr;
+
     public Long getManagerId() {
         return manager == null ? null : manager.id;
     }

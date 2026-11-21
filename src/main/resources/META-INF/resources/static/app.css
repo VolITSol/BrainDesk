@@ -1,11 +1,14 @@
 /* BrainDesk – small additions on top of Tailwind */
 :root {
-  --bd-indigo: #4f46e5;
+  /* CD ELSTA / Knill Gruppe */
+  --bd-indigo: #0050a0;
+  --cd-blue: #0050a0;
+  --cd-red: #e6001e;
+  --cd-tint: #e6eef6;
 }
 
 html {
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-feature-settings: 'cv11', 'ss01';
+  font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -16,14 +19,15 @@ body[data-page='home'] a[data-nav='home'],
 body[data-page='kb'] a[data-nav='kb'],
 body[data-page='tickets'] a[data-nav='tickets'],
 body[data-page='approvals'] a[data-nav='approvals'] {
-  background: #eef2ff;
-  color: #3730a3;
+  background: var(--cd-tint);
+  color: #004385;
+  box-shadow: inset 0 -3px 0 var(--cd-blue);
 }
 
 /* Drag & drop zone */
 .dz-active {
   border-color: var(--bd-indigo) !important;
-  background: #eef2ff !important;
+  background: var(--cd-tint) !important;
   transform: scale(1.01);
 }
 
@@ -40,7 +44,7 @@ body[data-page='approvals'] a[data-nav='approvals'] {
 
 /* AI shimmer */
 .ai-gradient {
-  background: linear-gradient(120deg, #7c3aed, #4f46e5, #0ea5e9, #7c3aed);
+  background: linear-gradient(120deg, #003f80, #0050a0, #1a6fc0, #003f80);
   background-size: 300% 300%;
   animation: bd-gradient 6s ease infinite;
 }
@@ -52,22 +56,22 @@ body[data-page='approvals'] a[data-nav='approvals'] {
 /* Markdown content (knowledge base + AI specification) */
 .prose-bd { color: #334155; line-height: 1.7; font-size: 0.975rem; }
 .prose-bd h2 { font-size: 1.2rem; font-weight: 700; color: #0f172a; margin: 1.6em 0 .6em; }
-.prose-bd h3 { font-size: 0.8rem; font-weight: 700; color: #6d28d9; margin: 1.3em 0 .35em; text-transform: uppercase; letter-spacing: .05em; }
+.prose-bd h3 { font-size: 0.8rem; font-weight: 700; color: #0050a0; margin: 1.3em 0 .35em; text-transform: uppercase; letter-spacing: .05em; }
 .prose-bd h2:first-child, .prose-bd h3:first-child { margin-top: 0; }
 .prose-bd p { margin: .6em 0; }
 .prose-bd ul, .prose-bd ol { margin: .6em 0; padding-left: 1.4em; }
-.prose-bd ul { list-style: disc; }
+.prose-bd ul { list-style: square; }
 .prose-bd ol { list-style: decimal; }
 .prose-bd li { margin: .3em 0; }
-.prose-bd li::marker { color: #6366f1; font-weight: 600; }
+.prose-bd li::marker { color: #0050a0; font-weight: 600; }
 .prose-bd strong { color: #0f172a; font-weight: 600; }
 .prose-bd code { background: #f1f5f9; border-radius: .375rem; padding: .1em .4em; font-size: .9em; color: #0f172a; }
-.prose-bd blockquote { border-left: 4px solid #a5b4fc; background: #eef2ff; border-radius: 0 .75rem .75rem 0; padding: .75em 1em; margin: 1em 0; color: #3730a3; }
+.prose-bd blockquote { border-left: 4px solid #0050a0; background: #e6eef6; border-radius: 0 .25rem .25rem 0; padding: .75em 1em; margin: 1em 0; color: #00366b; }
 .prose-bd blockquote p { margin: 0; }
 .prose-bd table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: .9rem; }
 .prose-bd th { text-align: left; background: #f8fafc; font-weight: 600; color: #0f172a; }
 .prose-bd th, .prose-bd td { border: 1px solid #e2e8f0; padding: .5em .75em; vertical-align: top; }
-.prose-bd a { color: #4f46e5; text-decoration: underline; text-underline-offset: 2px; }
+.prose-bd a { color: #0050a0; text-decoration: underline; text-underline-offset: 2px; }
 .prose-compact { font-size: .875rem; line-height: 1.6; }
 
 /* Sketch canvas */
@@ -76,3 +80,17 @@ body[data-page='approvals'] a[data-nav='approvals'] {
 /* Scrollbar polish */
 .thin-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
 .thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+/* ---------- Corporate Design ELSTA / Knill Gruppe ---------- */
+/* blaue Abschlusslinie der Kopfzeile */
+.cd-topline { box-shadow: inset 0 -2px 0 var(--cd-blue); }
+/* gruppenweites Element: blaue + rote Linie rechts unten */
+.cd-bars { display: inline-flex; gap: 2px; height: 22px; }
+.cd-bars::before, .cd-bars::after { content: ""; width: 4px; height: 100%; background: var(--cd-blue); }
+.cd-bars::after { background: var(--cd-red); }
+/* Layoutelement "blaue Linie beim Text" über der Startseiten-Headline */
+.cd-line::before { content: ""; display: block; width: 72px; height: 6px; margin: 0 auto 18px; background: var(--cd-blue); }
+
+/* Request form: check icon in multi-select chips only when selected */
+.chip-check { display: none; }
+input:checked + span .chip-check { display: inline-block; }

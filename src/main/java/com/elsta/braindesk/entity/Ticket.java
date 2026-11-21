@@ -39,6 +39,15 @@ public class Ticket extends PanacheEntityBase {
     @Column(name = "business_justification", columnDefinition = "text")
     public String businessJustification;
 
+    /** Kind of service request (only for SERVICE_REQUEST). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "request_category", length = 30)
+    public com.elsta.braindesk.request.RequestCategory requestCategory;
+
+    /** Filled-in request form as JSON (see RequestCatalog). */
+    @Column(name = "request_data", columnDefinition = "text")
+    public String requestData;
+
     /** Location of the creator at the time of creation. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -92,6 +101,11 @@ public class Ticket extends PanacheEntityBase {
 
     public boolean isServiceRequest() {
         return type == TicketType.SERVICE_REQUEST;
+    }
+
+    /** Service request with a structured form (everything except "Sonstiges"). */
+    public boolean isHasRequestForm() {
+        return requestCategory != null && !requestCategory.isFreeText() && requestData != null;
     }
 
     public boolean isHighPriority() {

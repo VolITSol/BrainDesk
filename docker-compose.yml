@@ -33,8 +33,8 @@ services:
       DB_USER: braindesk
       DB_PASSWORD: braindesk
       BRAINDESK_AI_PROVIDER: ${BRAINDESK_AI_PROVIDER:-openai}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-configured}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-not-configured}
     ports:
       - "${BRAINDESK_PORT:-8080}:8080"
 

@@ -7,6 +7,11 @@ import com.elsta.braindesk.repository.AttachmentInfo;
 import com.elsta.braindesk.repository.TicketAttachmentRepository;
 import com.elsta.braindesk.repository.TicketCommentRepository;
 import com.elsta.braindesk.repository.TicketRepository;
+import com.elsta.braindesk.repository.AppUserRepository;
+import com.elsta.braindesk.repository.TicketApprovalRepository;
+import com.elsta.braindesk.repository.TicketWatcherRepository;
+import com.elsta.braindesk.request.RequestCategory;
+import com.elsta.braindesk.request.RequestFormService;
 import com.elsta.braindesk.security.AccessPolicy;
 import com.elsta.braindesk.security.CurrentUser;
 import com.elsta.braindesk.service.*;
@@ -62,6 +67,18 @@ public class TicketResource {
     @Inject
     AiSettings aiSettings;
 
+    @Inject
+    RequestFormService requestForms;
+
+    @Inject
+    TicketApprovalRepository approvals;
+
+    @Inject
+    TicketWatcherRepository watchers;
+
+    @Inject
+    AppUserRepository users;
+
     // ------------------------------------------------------------------ list
 
     @GET
@@ -104,9 +121,10 @@ public class TicketResource {
 
     @GET
     @Path("new")
-    public TemplateInstance newTicket(@RestQuery String type) {
+    public TemplateInstance newTicket(@RestQuery String type, @RestQuery String category) {
         TicketType t = "SERVICE_REQUEST".equals(type) ? TicketType.SERVICE_REQUEST : TicketType.INCIDENT;
-        return Templates.ticketNew(t, null, "", "", "");
+        return Templates.ticketNew(t, null, "", "", "", RequestCategory.values(),
+                RequestCategory.parse(category), "", List.of());
     }
 
     /** HTMX: smart deflection – matching knowledge base articles while the user is typing. */
@@ -120,14 +138,20 @@ public class TicketResource {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Object create(@RestForm String type, @RestForm String title, @RestForm String description,
                          @RestForm String businessJustification, @RestForm String priority,
-                         @RestForm("files") List<FileUpload> files) {
+                         @RestForm String requestCategory, @RestForm String requestData,
+                         @RestForm("files") List<FileUpload> files,
+                         @RestForm("watcherIds") List<Long> watcherIds) {
         TicketType t = "SERVICE_REQUEST".equals(type) ? TicketType.SERVICE_REQUEST : TicketType.INCIDENT;
+        RequestCategory category = RequestCategory.parse(requestCategory);
         try {
             Ticket ticket = ticketService.create(new TicketService.NewTicket(t, title, description, businessJustification,
-                    "HIGH".equals(priority) ? Priority.HIGH : Priority.NORMAL), currentUser.get(), files);
+                    "HIGH".equals(priority) ? Priority.HIGH : Priority.NORMAL, category, requestData,
+                    watcherIds), currentUser.get(), files);
             return Response.seeOther(java.net.URI.create("/tickets/" + ticket.id + "?created=1")).build();
         } catch (WorkflowException e) {
-            return Templates.ticketNew(t, e.getMessage(), nz(title), nz(description), nz(businessJustification));
+            return Templates.ticketNew(t, e.getMessage(), nz(title), nz(description), nz(businessJustification),
+                    RequestCategory.values(), category, nz(requestData),
+                    watcherIds == null ? List.of() : watcherIds);
         }
     }
 
@@ -155,6 +179,13 @@ public class TicketResource {
                 .map(c -> new Views.TimelineEntry(c, byComment.getOrDefault(c.id, List.of())))
                 .toList();
 
+        List<TicketApproval> approvalChain = approvals.listFor(id);
+        List<AppUser> watcherUsers = watchers.listFor(id).stream().map(w -> w.user).toList();
+        Set<Long> excluded = new HashSet<>();
+        watcherUsers.forEach(u -> excluded.add(u.id));
+        excluded.add(t.creator.id);
+        List<AppUser> candidates = users.listActiveByName().stream().filter(u -> !excluded.contains(u.id)).toList();
+
         boolean isCreator = policy.isCreator(t, me);
         boolean awaitingRequester = t.type == TicketType.CHANGE_REQUEST && t.status == TicketStatus.DRAFT_AI_REVIEW;
         return Templates.ticketDetail(new Views.TicketDetailView(t, timeline, original, Views.steps(t),
@@ -163,7 +194,31 @@ public class TicketResource {
                 markdown.render(t.aiStructuredSpec),
                 policy.canDecideApproval(t, me) && t.status == TicketStatus.PENDING_APPROVAL,
                 policy.canComment(t, me), internal, isCreator, me.role == Role.IT_AGENT, awaitingRequester,
-                aiSettings.getProviderLabel()));
+                aiSettings.getProviderLabel(),
+                t.isHasRequestForm() ? requestForms.render(t.requestCategory, t.requestData) : List.of(),
+                approvalChain, watcherUsers, candidates, policy.canManageWatchers(t, me),
+                watcherUsers.stream().anyMatch(u -> u.id.equals(me.id))));
+    }
+
+    // ------------------------------------------------------------------ watchers
+
+    @POST
+    @Path("{id}/watchers")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Response addWatchers(@RestPath Long id, @RestForm("watcherIds") List<Long> watcherIds,
+                                @RestHeader("HX-Request") String hxRequest) {
+        ticketService.addWatchers(id, currentUser.get(), watcherIds);
+        return redirect(hxRequest, "/tickets/" + id);
+    }
+
+    @POST
+    @Path("{id}/watchers/{userId}/remove")
+    public Response removeWatcher(@RestPath Long id, @RestPath Long userId, @RestHeader("HX-Request") String hxRequest) {
+        AppUser me = currentUser.get();
+        ticketService.removeWatcher(id, me, userId);
+        // a watcher who removed themselves may no longer see the ticket
+        boolean stillVisible = policy.canView(ticketService.get(id), me);
+        return redirect(hxRequest, stillVisible ? "/tickets/" + id : "/tickets");
     }
 
     @POST

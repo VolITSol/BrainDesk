@@ -1,6 +1,8 @@
 package com.elsta.braindesk.service;
 
 import com.elsta.braindesk.entity.*;
+import com.elsta.braindesk.repository.AppUserRepository;
+import com.elsta.braindesk.repository.TicketApprovalRepository;
 import com.elsta.braindesk.security.AccessPolicy;
 import com.elsta.braindesk.service.WorkflowAction.Capacity;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,6 +22,12 @@ public class TicketWorkflow {
 
     @Inject
     TimelineService timeline;
+
+    @Inject
+    AppUserRepository users;
+
+    @Inject
+    TicketApprovalRepository approvals;
 
     public Set<Capacity> capacitiesOf(Ticket t, AppUser actor) {
         if (actor == null) {
@@ -63,6 +71,15 @@ public class TicketWorkflow {
 
     /** Initial routing of a new ticket according to its type. */
     public void route(Ticket t) {
+        route(t, null);
+    }
+
+    /**
+     * Initial routing of a new ticket according to its type.
+     *
+     * @param departmentHead Abteilungsleitung chosen in an on-/offboarding form (stage 1), otherwise null
+     */
+    public void route(Ticket t, AppUser departmentHead) {
         switch (t.type) {
             case INCIDENT -> {
                 t.status = TicketStatus.OPEN;
@@ -70,11 +87,11 @@ public class TicketWorkflow {
             }
             case SERVICE_REQUEST -> {
                 t.status = TicketStatus.PENDING_APPROVAL;
-                AppUser manager = t.creator.manager;
-                if (manager != null) {
-                    t.approver = manager;
+                List<Stage> chain = approvalChain(t, departmentHead);
+                if (!chain.isEmpty()) {
+                    startChain(t, chain);
                     timeline.statusChange(t, null, null, TicketStatus.PENDING_APPROVAL,
-                            "Anfrage erstellt – Freigabe bei " + manager.name + " angefragt");
+                            "Anfrage erstellt – " + describe(chain));
                 } else {
                     timeline.statusChange(t, null, null, TicketStatus.PENDING_APPROVAL, "Anfrage erstellt");
                     transition(t, WorkflowAction.AUTO_APPROVE, null,
@@ -91,13 +108,70 @@ public class TicketWorkflow {
 
     /** Called once the AI agent considers a change request complete. */
     public void submitForApproval(Ticket t) {
-        AppUser manager = t.creator.manager;
-        if (manager != null) {
-            t.approver = manager;
-            transition(t, WorkflowAction.SUBMIT_FOR_APPROVAL, null, "Freigabe bei " + manager.name + " angefragt");
+        List<Stage> chain = approvalChain(t, null);
+        if (!chain.isEmpty()) {
+            startChain(t, chain);
+            transition(t, WorkflowAction.SUBMIT_FOR_APPROVAL, null, describe(chain));
         } else {
             transition(t, WorkflowAction.AUTO_APPROVE, null,
                     "Keine Führungskraft hinterlegt – automatisch freigegeben und an die IT übergeben");
         }
+    }
+
+    // ------------------------------------------------------------------ approval chain
+
+    /** One stage of the approval chain before it is persisted. */
+    public record Stage(String label, AppUser approver) {
+    }
+
+    /**
+     * On-/offboarding: Abteilungsleitung (stage 1) → Geschäftsführung (stage 2).
+     * Everything else: the requester's manager. Stages the requester would approve themselves are skipped.
+     */
+    List<Stage> approvalChain(Ticket t, AppUser departmentHead) {
+        List<Stage> stages = new ArrayList<>();
+        if (t.requestCategory != null && t.requestCategory.twoStageApproval) {
+            if (departmentHead != null) {
+                stages.add(new Stage("Abteilungsleitung", departmentHead));
+            }
+            users.findManagingDirector().ifPresent(gf -> stages.add(new Stage("Geschäftsführung", gf)));
+        } else if (t.creator.manager != null) {
+            stages.add(new Stage("Führungskraft", t.creator.manager));
+        }
+        List<Stage> result = new ArrayList<>();
+        for (Stage s : stages) {
+            boolean self = Objects.equals(s.approver().id, t.creator.id);
+            boolean duplicate = result.stream().anyMatch(r -> Objects.equals(r.approver().id, s.approver().id));
+            if (!self && !duplicate) {
+                result.add(s);
+            }
+        }
+        return result;
+    }
+
+    private void startChain(Ticket t, List<Stage> chain) {
+        for (int i = 0; i < chain.size(); i++) {
+            TicketApproval a = new TicketApproval();
+            a.ticket = t;
+            a.stage = i + 1;
+            a.label = chain.get(i).label();
+            a.approver = chain.get(i).approver();
+            a.decision = i == 0 ? ApprovalDecision.PENDING : ApprovalDecision.WAITING;
+            approvals.persist(a);
+        }
+        t.approver = chain.get(0).approver();
+    }
+
+    private static String describe(List<Stage> chain) {
+        Stage first = chain.get(0);
+        if (chain.size() == 1) {
+            return "Freigabe bei " + first.approver().name + " angefragt";
+        }
+        StringBuilder sb = new StringBuilder("Freigabe in " + chain.size() + " Stufen: ");
+        for (int i = 0; i < chain.size(); i++) {
+            Stage s = chain.get(i);
+            sb.append(i == 0 ? "" : " → ").append(s.approver().name).append(" (").append(s.label()).append(')');
+        }
+        return sb.toString();
     }
 }

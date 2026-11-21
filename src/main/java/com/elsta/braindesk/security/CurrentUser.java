@@ -65,6 +65,21 @@ public class CurrentUser {
         return pendingApprovals;
     }
 
+    /** Managers selectable as Abteilungsleitung in request forms. */
+    public List<AppUser> getApprovers() {
+        return users.listApprovers();
+    }
+
+    /** Geschäftsführung (approval stage 2 for on-/offboarding), null if none configured. */
+    public AppUser getManagingDirector() {
+        return users.findManagingDirector().orElse(null);
+    }
+
+    /** Everybody except the current user – candidates for the watcher picker. */
+    public List<AppUser> getOtherUsers() {
+        return users.listActiveByName().stream().filter(u -> !u.id.equals(get().id)).toList();
+    }
+
     /** Users offered in the demo user switcher. */
     public List<AppUser> getSwitchableUsers() {
         return users.listActive();

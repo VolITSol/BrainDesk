@@ -4,28 +4,125 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{#insert title}BrainDesk{/} · ELSTA</title>
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://rsms.me/">
-  <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+  <link rel="icon" href="/static/favicon.png?v=1" type="image/png">
+  <link rel="apple-touch-icon" href="/static/favicon.png?v=1">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Corporate Design ELSTA / Knill Gruppe: Blau RGB 0/80/160, Rot RGB 230/0/30, Office-Schrift Arial -->
+  <style type="text/tailwindcss">
+  @theme {
+    --font-sans: Arial, Helvetica, sans-serif;
+    --radius-lg: 0.25rem;
+    --radius-xl: 0.375rem;
+    --radius-2xl: 0.5rem;
+    --radius-3xl: 0.625rem;
+    --color-indigo-50: #e6eef6;
+    --color-indigo-100: #ccdcee;
+    --color-indigo-200: #99b9dc;
+    --color-indigo-300: #6696cb;
+    --color-indigo-400: #3373b9;
+    --color-indigo-500: #1a62ad;
+    --color-indigo-600: #0050a0;
+    --color-indigo-700: #004385;
+    --color-indigo-800: #00366b;
+    --color-indigo-900: #002a52;
+    --color-indigo-950: #001b36;
+    --color-violet-50: #e6eef6;
+    --color-violet-100: #ccdcee;
+    --color-violet-200: #99b9dc;
+    --color-violet-300: #6696cb;
+    --color-violet-400: #3373b9;
+    --color-violet-500: #1a62ad;
+    --color-violet-600: #0050a0;
+    --color-violet-700: #004385;
+    --color-violet-800: #00366b;
+    --color-violet-900: #002a52;
+    --color-violet-950: #001b36;
+    --color-purple-50: #e6eef6;
+    --color-purple-100: #ccdcee;
+    --color-purple-200: #99b9dc;
+    --color-purple-300: #6696cb;
+    --color-purple-400: #3373b9;
+    --color-purple-500: #1a62ad;
+    --color-purple-600: #0050a0;
+    --color-purple-700: #004385;
+    --color-purple-800: #00366b;
+    --color-purple-900: #002a52;
+    --color-purple-950: #001b36;
+    --color-sky-50: #e6eef6;
+    --color-sky-100: #ccdcee;
+    --color-sky-200: #99b9dc;
+    --color-sky-300: #6696cb;
+    --color-sky-400: #3373b9;
+    --color-sky-500: #1a62ad;
+    --color-sky-600: #0050a0;
+    --color-sky-700: #004385;
+    --color-sky-800: #00366b;
+    --color-sky-900: #002a52;
+    --color-sky-950: #001b36;
+    --color-blue-50: #e6eef6;
+    --color-blue-100: #ccdcee;
+    --color-blue-200: #99b9dc;
+    --color-blue-300: #6696cb;
+    --color-blue-400: #3373b9;
+    --color-blue-500: #1a62ad;
+    --color-blue-600: #0050a0;
+    --color-blue-700: #004385;
+    --color-blue-800: #00366b;
+    --color-blue-900: #002a52;
+    --color-blue-950: #001b36;
+    --color-rose-50: #fde6e9;
+    --color-rose-100: #fbccd2;
+    --color-rose-200: #f599a5;
+    --color-rose-300: #f06678;
+    --color-rose-400: #eb334b;
+    --color-rose-500: #e81a34;
+    --color-rose-600: #e6001e;
+    --color-rose-700: #bf0019;
+    --color-rose-800: #990014;
+    --color-rose-900: #73000f;
+    --color-rose-950: #4d000a;
+    --color-red-50: #fde6e9;
+    --color-red-100: #fbccd2;
+    --color-red-200: #f599a5;
+    --color-red-300: #f06678;
+    --color-red-400: #eb334b;
+    --color-red-500: #e81a34;
+    --color-red-600: #e6001e;
+    --color-red-700: #bf0019;
+    --color-red-800: #990014;
+    --color-red-900: #73000f;
+    --color-red-950: #4d000a;
+    --color-orange-50: #fde6e9;
+    --color-orange-100: #fbccd2;
+    --color-orange-200: #f599a5;
+    --color-orange-300: #f06678;
+    --color-orange-400: #eb334b;
+    --color-orange-500: #e81a34;
+    --color-orange-600: #e6001e;
+    --color-orange-700: #bf0019;
+    --color-orange-800: #990014;
+    --color-orange-900: #73000f;
+    --color-orange-950: #4d000a;
+  }
+  </style>
   <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
-  <link rel="stylesheet" href="/static/app.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="/static/app.css?v=3">
+  <script src="/static/app.js?v=3" defer></script>
 </head>
 <body class="h-full text-slate-800" data-page="{#insert page}{/}">
 <div class="min-h-full flex flex-col">
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/70">
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 cd-topline">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center gap-6">
-      <a href="/" class="flex items-center gap-2.5 shrink-0">
-        <span class="ai-gradient h-9 w-9 rounded-xl grid place-items-center text-white shadow-md shadow-indigo-500/20">
-          <i data-lucide="brain-circuit" class="h-5 w-5"></i>
-        </span>
+      <a href="/" class="flex items-center gap-3 shrink-0" title="BrainDesk – Startseite">
+        <!-- CD: Logo auf weißem Grund, unverzerrt -->
+        <img src="/static/logo-elsta.jpg" alt="ELSTA – Knill Gruppe" class="h-11 w-auto">
+        <span class="h-8 w-px bg-slate-200"></span>
         <span class="leading-tight">
-          <span class="block font-bold text-slate-900 tracking-tight">BrainDesk</span>
-          <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">ELSTA IT-Portal</span>
+          <span class="block font-bold text-slate-900">BrainDesk</span>
+          <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-600">IT-Portal</span>
         </span>
       </a>
 
@@ -88,6 +185,7 @@
         <a href="/q/swagger-ui" class="hover:text-slate-600">API</a>
         <a href="/q/health" class="hover:text-slate-600">Health</a>
         <span>Strg + K: Suche</span>
+        <span class="cd-bars" aria-hidden="true"></span>
       </span>
     </div>
   </footer>

@@ -1,7 +1,10 @@
 package com.elsta.braindesk.resource;
 
 import com.elsta.braindesk.entity.AppUser;
+import com.elsta.braindesk.entity.ApprovalDecision;
 import com.elsta.braindesk.entity.Ticket;
+import com.elsta.braindesk.entity.TicketApproval;
+import com.elsta.braindesk.repository.TicketApprovalRepository;
 import com.elsta.braindesk.repository.TicketRepository;
 import com.elsta.braindesk.security.CurrentUser;
 import com.elsta.braindesk.service.TicketService;
@@ -15,6 +18,10 @@ import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestHeader;
 import org.jboss.resteasy.reactive.RestPath;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /** "Meine Freigaben" for managers – one-click approve / reject. */
 @Path("/approvals")
@@ -30,10 +37,22 @@ public class ApprovalResource {
     @Inject
     TicketService ticketService;
 
+    @Inject
+    TicketApprovalRepository approvals;
+
     @GET
     public TemplateInstance list() {
         AppUser me = currentUser.get();
-        return Templates.approvals(new Views.ApprovalsView(tickets.pendingApprovalsFor(me), tickets.decidedBy(me, 10)));
+        List<Ticket> pending = tickets.pendingApprovalsFor(me);
+        Map<Long, String> stageInfo = new HashMap<>();
+        for (Ticket t : pending) {
+            List<TicketApproval> chain = approvals.listFor(t.id);
+            if (chain.size() > 1) {
+                chain.stream().filter(a -> a.decision == ApprovalDecision.PENDING).findFirst().ifPresent(a ->
+                        stageInfo.put(t.id, "Stufe " + a.stage + " von " + chain.size() + " · " + a.label));
+            }
+        }
+        return Templates.approvals(new Views.ApprovalsView(pending, tickets.decidedBy(me, 10), stageInfo));
     }
 
     @POST

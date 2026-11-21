@@ -4,6 +4,7 @@ import com.elsta.braindesk.entity.KbCategory;
 import com.elsta.braindesk.entity.KnowledgeArticle;
 import com.elsta.braindesk.entity.Ticket;
 import com.elsta.braindesk.entity.TicketType;
+import com.elsta.braindesk.request.RequestCategory;
 import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
 
@@ -27,7 +28,9 @@ public class Templates {
     public static native TemplateInstance kbHelpful(int count);
 
     public static native TemplateInstance ticketNew(TicketType type, String error, String title, String description,
-                                                    String justification);
+                                                    String justification, RequestCategory[] categories,
+                                                    RequestCategory selected, String requestData,
+                                                    List<Long> watcherIds);
 
     public static native TemplateInstance deflection(List<KnowledgeArticle> articles);
 
