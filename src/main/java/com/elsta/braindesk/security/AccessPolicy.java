@@ -1,5 +1,6 @@
 package com.elsta.braindesk.security;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.AppUser;
 import com.elsta.braindesk.entity.Role;
 import com.elsta.braindesk.entity.Ticket;
@@ -51,7 +52,7 @@ public class AccessPolicy {
 
     public void requireView(Ticket t, AppUser u) {
         if (!canView(t, u)) {
-            throw new ForbiddenException("Du hast keinen Zugriff auf dieses Ticket.");
+            throw new ForbiddenException(I18n.t("error.ticket.forbidden"));
         }
     }
 

@@ -1,5 +1,6 @@
 package com.elsta.braindesk.service;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.AppUserRepository;
 import com.elsta.braindesk.repository.TicketApprovalRepository;
@@ -83,7 +84,7 @@ public class TicketWorkflow {
         switch (t.type) {
             case INCIDENT -> {
                 t.status = TicketStatus.OPEN;
-                timeline.statusChange(t, null, null, TicketStatus.OPEN, "Störung gemeldet – die IT wurde informiert");
+                timeline.statusChange(t, null, null, TicketStatus.OPEN, I18n.stored("tl.incident.created"));
             }
             case SERVICE_REQUEST -> {
                 t.status = TicketStatus.PENDING_APPROVAL;
@@ -91,17 +92,17 @@ public class TicketWorkflow {
                 if (!chain.isEmpty()) {
                     startChain(t, chain);
                     timeline.statusChange(t, null, null, TicketStatus.PENDING_APPROVAL,
-                            "Anfrage erstellt – " + describe(chain));
+                            describe("tl.request.created", chain));
                 } else {
-                    timeline.statusChange(t, null, null, TicketStatus.PENDING_APPROVAL, "Anfrage erstellt");
+                    timeline.statusChange(t, null, null, TicketStatus.PENDING_APPROVAL, I18n.stored("tl.request.created"));
                     transition(t, WorkflowAction.AUTO_APPROVE, null,
-                            "Keine Führungskraft hinterlegt (Antragsteller:in ist selbst Führungskraft) – automatisch freigegeben");
+                            I18n.stored("tl.request.autoApproved"));
                 }
             }
             case CHANGE_REQUEST -> {
                 t.status = TicketStatus.DRAFT_AI_REVIEW;
                 timeline.statusChange(t, null, null, TicketStatus.DRAFT_AI_REVIEW,
-                        "Idee eingereicht – der KI-Assistent prüft die Anfrage");
+                        I18n.stored("tl.idea.created"));
             }
         }
     }
@@ -111,10 +112,10 @@ public class TicketWorkflow {
         List<Stage> chain = approvalChain(t, null);
         if (!chain.isEmpty()) {
             startChain(t, chain);
-            transition(t, WorkflowAction.SUBMIT_FOR_APPROVAL, null, describe(chain));
+            transition(t, WorkflowAction.SUBMIT_FOR_APPROVAL, null, describe("tl.approval", chain));
         } else {
             transition(t, WorkflowAction.AUTO_APPROVE, null,
-                    "Keine Führungskraft hinterlegt – automatisch freigegeben und an die IT übergeben");
+                    I18n.stored("tl.idea.autoApproved"));
         }
     }
 
@@ -162,16 +163,14 @@ public class TicketWorkflow {
         t.approver = chain.get(0).approver();
     }
 
-    private static String describe(List<Stage> chain) {
+    /** Stored (translatable) description of the chain; chains have at most two stages. */
+    private static String describe(String keyPrefix, List<Stage> chain) {
         Stage first = chain.get(0);
         if (chain.size() == 1) {
-            return "Freigabe bei " + first.approver().name + " angefragt";
+            return I18n.stored(keyPrefix + ".one", first.approver().name);
         }
-        StringBuilder sb = new StringBuilder("Freigabe in " + chain.size() + " Stufen: ");
-        for (int i = 0; i < chain.size(); i++) {
-            Stage s = chain.get(i);
-            sb.append(i == 0 ? "" : " → ").append(s.approver().name).append(" (").append(s.label()).append(')');
-        }
-        return sb.toString();
+        Stage second = chain.get(1);
+        return I18n.stored(keyPrefix + ".two", first.approver().name, "~" + first.label(),
+                second.approver().name, "~" + second.label());
     }
 }

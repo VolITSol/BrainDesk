@@ -1,7 +1,7 @@
 {#if articles.isEmpty}
 <div class="rounded-2xl border border-dashed border-indigo-200 bg-white/60 p-5 text-center text-sm text-slate-500">
   <i data-lucide="text-search" class="mx-auto h-6 w-6 text-indigo-300"></i>
-  <p class="mt-2">Noch keine Vorschläge – beschreib dein Anliegen links.</p>
+  <p class="mt-2">{i18n:t('deflection.empty')}</p>
 </div>
 {#else}
 <ul class="fade-in space-y-3">
@@ -11,10 +11,10 @@
       <span class="flex items-center gap-2 text-xs font-semibold text-indigo-600"><i data-lucide="{a.category.icon}" class="h-3.5 w-3.5"></i>{a.category.label}</span>
       <span class="mt-1 block font-semibold text-slate-900">{a.title}</span>
       <span class="mt-1 block text-sm text-slate-500">{a.summary}</span>
-      <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600">Lösung ansehen <i data-lucide="external-link" class="h-3 w-3"></i></span>
+      <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600">{i18n:t('deflection.view')} <i data-lucide="external-link" class="h-3 w-3"></i></span>
     </a>
   </li>
   {/for}
 </ul>
-<p class="mt-3 text-xs text-slate-500">Problem gelöst? Dann brauchst du kein Ticket. 🎉</p>
+<p class="mt-3 text-xs text-slate-500">{i18n:t('deflection.solved')}</p>
 {/if}

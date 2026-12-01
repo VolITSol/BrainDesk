@@ -1,5 +1,6 @@
 package com.elsta.braindesk.web;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.AttachmentInfo;
 import com.elsta.braindesk.service.WorkflowAction;
@@ -102,7 +103,7 @@ public final class Views {
         if (t.status == TicketStatus.REJECTED) {
             for (TicketStatus s : flow) {
                 if (s == TicketStatus.APPROVED) {
-                    steps.add(new Step(TicketStatus.REJECTED.label, "failed"));
+                    steps.add(new Step(TicketStatus.REJECTED.getLabel(), "failed"));
                     break;
                 }
                 steps.add(new Step(label(t.type, s), "done"));
@@ -128,10 +129,10 @@ public final class Views {
 
     private static String label(TicketType type, TicketStatus s) {
         return switch (s) {
-            case OPEN -> type == TicketType.INCIDENT ? "Gemeldet" : "In IT-Warteschlange";
-            case APPROVED -> "Freigegeben";
-            case PENDING_APPROVAL -> "Freigabe";
-            default -> s.label;
+            case OPEN -> type == TicketType.INCIDENT ? I18n.t("step.reported") : I18n.t("step.inQueue");
+            case APPROVED -> I18n.t("status.APPROVED");
+            case PENDING_APPROVAL -> I18n.t("step.approval");
+            default -> s.getLabel();
         };
     }
 }

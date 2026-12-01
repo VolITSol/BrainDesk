@@ -1,5 +1,6 @@
 package com.elsta.braindesk.resource;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.service.WorkflowException;
 import com.elsta.braindesk.web.Templates;
 import io.quarkus.qute.Qute;
@@ -22,14 +23,12 @@ public class ErrorMappers {
 
     @ServerExceptionMapper
     public Response workflow(WorkflowException e, HttpHeaders headers) {
-        return render(422, "Das hat nicht geklappt", e.getMessage(), headers);
+        return render(422, I18n.t("error.title.failed"), e.getMessage(), headers);
     }
 
     @ServerExceptionMapper({OptimisticLockException.class, StaleObjectStateException.class})
     public Response conflict(Exception e, HttpHeaders headers) {
-        return render(409, "Gleichzeitige Änderung",
-                "Jemand anderes hat dieses Ticket gerade bearbeitet. Bitte lade die Seite neu und versuche es noch einmal.",
-                headers);
+        return render(409, I18n.t("error.title.conflict"), I18n.t("error.conflict"), headers);
     }
 
     @ServerExceptionMapper
@@ -39,13 +38,13 @@ public class ErrorMappers {
             return e.getResponse();
         }
         String title = switch (status) {
-            case 403 -> "Kein Zugriff";
-            case 404 -> "Nicht gefunden";
-            case 401 -> "Nicht angemeldet";
-            default -> "Fehler " + status;
+            case 403 -> I18n.t("error.title.403");
+            case 404 -> I18n.t("error.title.404");
+            case 401 -> I18n.t("error.title.401");
+            default -> I18n.t("error.title.other", status);
         };
         String message = e.getMessage() != null && !e.getMessage().startsWith("HTTP ") ? e.getMessage()
-                : "Die angeforderte Seite ist nicht verfügbar.";
+                : I18n.t("error.pageUnavailable");
         return render(status, title, message, headers);
     }
 

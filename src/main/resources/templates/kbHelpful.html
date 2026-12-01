@@ -1,3 +1,3 @@
 <span class="fade-in inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200">
-  <i data-lucide="heart-handshake" class="h-4 w-4"></i>Danke für dein Feedback! {count} Kolleg:innen fanden das hilfreich.
+  <i data-lucide="heart-handshake" class="h-4 w-4"></i>{#if count == 1}{i18n:t('kb.helpful.thanks.one')}{#else}{i18n:t('kb.helpful.thanks.many', count)}{/if}
 </span>

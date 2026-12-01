@@ -1,5 +1,6 @@
 package com.elsta.braindesk.resource;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.AppUser;
 import com.elsta.braindesk.entity.ApprovalDecision;
 import com.elsta.braindesk.entity.Ticket;
@@ -49,7 +50,7 @@ public class ApprovalResource {
             List<TicketApproval> chain = approvals.listFor(t.id);
             if (chain.size() > 1) {
                 chain.stream().filter(a -> a.decision == ApprovalDecision.PENDING).findFirst().ifPresent(a ->
-                        stageInfo.put(t.id, "Stufe " + a.stage + " von " + chain.size() + " · " + a.label));
+                        stageInfo.put(t.id, I18n.t("approvals.stageInfo", a.stage, chain.size(), a.getLabelText())));
             }
         }
         return Templates.approvals(new Views.ApprovalsView(pending, tickets.decidedBy(me, 10), stageInfo));

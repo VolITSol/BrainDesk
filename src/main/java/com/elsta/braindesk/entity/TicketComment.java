@@ -1,5 +1,6 @@
 package com.elsta.braindesk.entity;
 
+import com.elsta.braindesk.i18n.I18n;
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import io.quarkus.qute.TemplateData;
 import jakarta.persistence.*;
@@ -73,15 +74,20 @@ public class TicketComment extends PanacheEntityBase {
         if (author != null) {
             return author.name;
         }
-        return authorType == AuthorType.AI_AGENT ? "BrainDesk KI-Assistent" : "System";
+        return authorType == AuthorType.AI_AGENT ? I18n.t("comment.author.ai") : I18n.t("comment.author.system");
+    }
+
+    /** Body in the reader's language: system / status texts are stored as message keys (see {@link I18n#stored}). */
+    public String getText() {
+        return I18n.resolveStored(body);
     }
 
     public String getRoleLabel() {
         return switch (authorType) {
-            case IT_AGENT -> "IT-Support";
-            case APPROVER -> "Führungskraft";
-            case AI_AGENT -> "KI-Agent";
-            case SYSTEM -> "System";
+            case IT_AGENT -> I18n.t("role.IT_AGENT");
+            case APPROVER -> I18n.t("role.APPROVER");
+            case AI_AGENT -> I18n.t("comment.role.ai");
+            case SYSTEM -> I18n.t("comment.author.system");
             case USER -> "";
         };
     }

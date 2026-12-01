@@ -2,6 +2,16 @@
 (function () {
   'use strict';
 
+  // ------------------------------------------------------------------ i18n
+  // Dictionary rendered by base.html (window.I18N = js.* keys of the current language, prefix stripped)
+  function i18n(key) {
+    var s = (window.I18N && window.I18N[key]) || key;
+    for (var i = 1; i < arguments.length; i++) {
+      s = s.split('{' + (i - 1) + '}').join(arguments[i]);
+    }
+    return s;
+  }
+
   // ------------------------------------------------------------------ HTMX
   document.addEventListener('DOMContentLoaded', function () {
     if (window.htmx) {
@@ -27,7 +37,7 @@
   });
 
   document.addEventListener('htmx:sendError', function () {
-    showToast('Keine Verbindung', 'Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.');
+    showToast(i18n('offline.title'), i18n('offline.text'));
   });
 
   function showToast(title, message) {
@@ -153,7 +163,7 @@
         rm.type = 'button';
         rm.className = 'absolute top-1 right-1 rounded-full bg-white/90 shadow h-6 w-6 text-slate-600 hover:text-rose-600 text-sm leading-6';
         rm.textContent = '×';
-        rm.title = 'Entfernen';
+        rm.title = i18n('remove');
         rm.addEventListener('click', function (e) {
           e.stopPropagation();
           var dt = new DataTransfer();
@@ -404,7 +414,7 @@
       var cat = current();
       if (!cat) {
         e.preventDefault();
-        showError('Bitte wähle zuerst aus, was du anfordern möchtest.');
+        showError(i18n('form.pickCategory'));
         form.scrollIntoView({ behavior: 'smooth' });
         return;
       }
@@ -414,7 +424,7 @@
       });
       if (missing) {
         e.preventDefault();
-        showError('Bitte wähle bei „' + missing.getAttribute('data-required-group') + '“ etwas aus.');
+        showError(i18n('form.pickInGroup', missing.getAttribute('data-required-group')));
         missing.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
@@ -459,7 +469,7 @@
         var x = document.createElement('button');
         x.type = 'button';
         x.className = 'grid h-5 w-5 place-items-center rounded-full text-indigo-400 hover:bg-indigo-100 hover:text-indigo-700';
-        x.setAttribute('aria-label', o.textContent + ' entfernen');
+        x.setAttribute('aria-label', i18n('removePerson', o.textContent));
         x.textContent = '×';
         x.addEventListener('click', function () { o.selected = false; renderChips(); renderList(); });
         chip.appendChild(x);
@@ -482,7 +492,7 @@
       if (!items.length) {
         var empty = document.createElement('li');
         empty.className = 'px-3 py-2 text-sm text-slate-400';
-        empty.textContent = 'Keine weitere Person gefunden';
+        empty.textContent = i18n('picker.noMatch');
         list.appendChild(empty);
       }
       active = Math.min(active, Math.max(items.length - 1, 0));

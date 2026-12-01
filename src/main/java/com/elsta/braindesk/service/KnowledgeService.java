@@ -1,5 +1,6 @@
 package com.elsta.braindesk.service;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.KbCategory;
 import com.elsta.braindesk.entity.KnowledgeArticle;
 import com.elsta.braindesk.repository.KnowledgeArticleRepository;
@@ -42,7 +43,7 @@ public class KnowledgeService {
     public KnowledgeArticle view(Long id) {
         KnowledgeArticle a = articles.findById(id);
         if (a == null) {
-            throw new NotFoundException("Artikel nicht gefunden");
+            throw new NotFoundException(I18n.t("error.article.notFound"));
         }
         articles.incrementViews(id);
         a.viewCount++;
@@ -54,7 +55,7 @@ public class KnowledgeService {
         articles.incrementHelpful(id);
         KnowledgeArticle a = articles.findById(id);
         if (a == null) {
-            throw new NotFoundException("Artikel nicht gefunden");
+            throw new NotFoundException(I18n.t("error.article.notFound"));
         }
         articles.getEntityManager().refresh(a);
         return a.helpfulCount;

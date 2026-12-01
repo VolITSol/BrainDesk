@@ -1,5 +1,6 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.Lang;
 import java.util.List;
 
 /**
@@ -15,7 +16,8 @@ public record ChangeRequestContext(
         List<Message> conversation,
         List<Image> images,
         int round,
-        int maxRounds) {
+        int maxRounds,
+        Lang lang) {
 
     public enum Speaker { REQUESTER, AI_AGENT, OTHER }
 

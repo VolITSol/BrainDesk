@@ -1,5 +1,7 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.Lang;
+import com.elsta.braindesk.i18n.I18n;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.util.List;
@@ -30,27 +32,32 @@ public record ChangeRequestAssessment(
             String affectedSystem,
             String expectedBenefit) {
 
-        public String toMarkdown() {
+        public String toMarkdown(Lang lang) {
             return """
-                    ### Ziel
+                    ### %s
                     %s
 
-                    ### Ist-Zustand
+                    ### %s
                     %s
 
-                    ### Soll-Zustand
+                    ### %s
                     %s
 
-                    ### Betroffenes System
+                    ### %s
                     %s
 
-                    ### Geschätzter Nutzen
+                    ### %s
                     %s
-                    """.formatted(nz(goal), nz(currentState), nz(targetState), nz(affectedSystem), nz(expectedBenefit)).trim();
+                    """.formatted(
+                    I18n.tl(lang, "ai.spec.goal"), nz(lang, goal),
+                    I18n.tl(lang, "ai.spec.currentState"), nz(lang, currentState),
+                    I18n.tl(lang, "ai.spec.targetState"), nz(lang, targetState),
+                    I18n.tl(lang, "ai.spec.affectedSystem"), nz(lang, affectedSystem),
+                    I18n.tl(lang, "ai.spec.expectedBenefit"), nz(lang, expectedBenefit)).trim();
         }
 
-        private static String nz(String s) {
-            return s == null || s.isBlank() ? "_noch offen_" : s.trim();
+        private static String nz(Lang lang, String s) {
+            return s == null || s.isBlank() ? "_" + I18n.tl(lang, "ai.spec.open") + "_" : s.trim();
         }
     }
 }

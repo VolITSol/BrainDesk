@@ -1,5 +1,6 @@
 package com.elsta.braindesk.resource;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.ai.AiSettings;
 import com.elsta.braindesk.ai.ChangeRequestAiService;
 import com.elsta.braindesk.entity.*;
@@ -111,7 +112,7 @@ public class TicketResource {
         }
         var filter = new TicketRepository.TicketFilter(mine ? me : null, statuses,
                 parse(TicketType.class, type), parse(Location.class, location), null, q);
-        String heading = mine ? "Meine Tickets" : "IT-Warteschlange";
+        String heading = mine ? I18n.t("tickets.heading.mine") : I18n.t("tickets.heading.queue");
         return new Views.TicketListView(heading, it && !mine, tickets.search(filter),
                 status == null ? "" : status, type == null ? "" : type, location == null ? "" : location,
                 q == null ? "" : q, mine);
@@ -241,7 +242,7 @@ public class TicketResource {
                            @RestHeader("HX-Request") String hxRequest) {
         WorkflowAction a = parse(WorkflowAction.class, action);
         if (a == null) {
-            throw new BadRequestException("Unbekannte Aktion");
+            throw new BadRequestException(I18n.t("error.action.unknown"));
         }
         ticketService.perform(id, a, currentUser.get(), note);
         return redirect(hxRequest, "/tickets/" + id);

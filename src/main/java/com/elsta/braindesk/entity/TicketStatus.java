@@ -1,23 +1,22 @@
 package com.elsta.braindesk.entity;
 
+import com.elsta.braindesk.i18n.I18n;
 import io.quarkus.qute.TemplateData;
 
 @TemplateData
 public enum TicketStatus {
-    DRAFT_AI_REVIEW("KI-Klärung", "violet", "sparkles"),
-    PENDING_APPROVAL("Wartet auf Freigabe", "amber", "hourglass"),
-    APPROVED("Freigegeben", "emerald", "badge-check"),
-    REJECTED("Abgelehnt", "rose", "circle-x"),
-    OPEN("Offen", "sky", "inbox"),
-    IN_PROGRESS("In Bearbeitung", "indigo", "wrench"),
-    RESOLVED("Gelöst", "slate", "circle-check-big");
+    DRAFT_AI_REVIEW("violet", "sparkles"),
+    PENDING_APPROVAL("amber", "hourglass"),
+    APPROVED("emerald", "badge-check"),
+    REJECTED("rose", "circle-x"),
+    OPEN("sky", "inbox"),
+    IN_PROGRESS("indigo", "wrench"),
+    RESOLVED("slate", "circle-check-big");
 
-    public final String label;
     public final String color;
     public final String icon;
 
-    TicketStatus(String label, String color, String icon) {
-        this.label = label;
+    TicketStatus(String color, String icon) {
         this.color = color;
         this.icon = icon;
     }
@@ -29,6 +28,11 @@ public enum TicketStatus {
     /** Statuses in which IT is expected to act. */
     public boolean isItQueue() {
         return this == OPEN || this == APPROVED || this == IN_PROGRESS;
+    }
+
+    /** Translated label (key status.NAME). */
+    public String getLabel() {
+        return I18n.t("status." + name());
     }
 
     /** Constant name, handy for comparisons in templates. */

@@ -1,5 +1,7 @@
 package com.elsta.braindesk.service;
 
+import com.elsta.braindesk.i18n.I18n;
+
 import com.elsta.braindesk.entity.TicketStatus;
 import io.quarkus.qute.TemplateData;
 
@@ -20,31 +22,35 @@ import static com.elsta.braindesk.service.WorkflowAction.Capacity.*;
 public enum WorkflowAction {
 
     /** AI agent finished clarification of a change request -> approval by manager. */
-    SUBMIT_FOR_APPROVAL("Zur Freigabe", EnumSet.of(DRAFT_AI_REVIEW), PENDING_APPROVAL, EnumSet.of(SYSTEM)),
+    SUBMIT_FOR_APPROVAL(EnumSet.of(DRAFT_AI_REVIEW), PENDING_APPROVAL, EnumSet.of(SYSTEM)),
     /** Requester has no manager (e.g. a manager themselves) -> approval is implicit. */
-    AUTO_APPROVE("Automatisch freigegeben", EnumSet.of(DRAFT_AI_REVIEW, PENDING_APPROVAL), APPROVED, EnumSet.of(SYSTEM)),
-    APPROVE("Freigeben", EnumSet.of(PENDING_APPROVAL), APPROVED, EnumSet.of(APPROVER)),
-    REJECT("Ablehnen", EnumSet.of(PENDING_APPROVAL), REJECTED, EnumSet.of(APPROVER)),
-    START_WORK("Übernehmen", EnumSet.of(OPEN, APPROVED), IN_PROGRESS, EnumSet.of(IT_AGENT)),
-    RESOLVE("Als gelöst markieren", EnumSet.of(OPEN, APPROVED, IN_PROGRESS), RESOLVED, EnumSet.of(IT_AGENT)),
-    BACK_TO_QUEUE("Zurück in die Warteschlange", EnumSet.of(IN_PROGRESS), OPEN, EnumSet.of(IT_AGENT)),
-    REOPEN("Wieder öffnen", EnumSet.of(RESOLVED), OPEN, EnumSet.of(CREATOR, IT_AGENT));
+    AUTO_APPROVE(EnumSet.of(DRAFT_AI_REVIEW, PENDING_APPROVAL), APPROVED, EnumSet.of(SYSTEM)),
+    APPROVE(EnumSet.of(PENDING_APPROVAL), APPROVED, EnumSet.of(APPROVER)),
+    REJECT(EnumSet.of(PENDING_APPROVAL), REJECTED, EnumSet.of(APPROVER)),
+    START_WORK(EnumSet.of(OPEN, APPROVED), IN_PROGRESS, EnumSet.of(IT_AGENT)),
+    RESOLVE(EnumSet.of(OPEN, APPROVED, IN_PROGRESS), RESOLVED, EnumSet.of(IT_AGENT)),
+    BACK_TO_QUEUE(EnumSet.of(IN_PROGRESS), OPEN, EnumSet.of(IT_AGENT)),
+    REOPEN(EnumSet.of(RESOLVED), OPEN, EnumSet.of(CREATOR, IT_AGENT));
 
     /** Relationship of the acting party to the ticket. */
     public enum Capacity { CREATOR, APPROVER, IT_AGENT, SYSTEM }
 
-    public final String label;
     public final Set<TicketStatus> from;
     public final TicketStatus to;
     public final Set<Capacity> allowedBy;
 
-    WorkflowAction(String label, Set<TicketStatus> from, TicketStatus to, Set<Capacity> allowedBy) {
-        this.label = label;
+    WorkflowAction(Set<TicketStatus> from, TicketStatus to, Set<Capacity> allowedBy) {
         this.from = from;
         this.to = to;
         this.allowedBy = allowedBy;
     }
 
+    /** Translated label (key action.NAME). */
+    public String getLabel() {
+        return I18n.t("action." + name());
+    }
+
+    /** Constant name, handy for comparisons in templates. */
     public String getCode() {
         return name();
     }
@@ -60,10 +66,10 @@ public enum WorkflowAction {
      */
     public TicketStatus apply(TicketStatus current, Set<Capacity> capacities) {
         if (!from.contains(current)) {
-            throw new WorkflowException("Aktion „%s“ ist im Status „%s“ nicht möglich.".formatted(label, current.label));
+            throw new WorkflowException(I18n.t("error.action.wrongStatus", getLabel(), current.getLabel()));
         }
         if (capacities.stream().noneMatch(allowedBy::contains)) {
-            throw new WorkflowException("Du darfst die Aktion „%s“ bei diesem Ticket nicht ausführen.".formatted(label));
+            throw new WorkflowException(I18n.t("error.action.notAllowed", getLabel()));
         }
         return to;
     }

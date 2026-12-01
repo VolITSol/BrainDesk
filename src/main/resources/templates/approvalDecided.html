@@ -4,9 +4,9 @@
       <i data-lucide="{#if t.status.code == 'REJECTED'}x{#else}check{/if}" class="h-5 w-5"></i>
     </span>
     <div class="min-w-0">
-      <p class="font-semibold text-slate-900">{#if t.status.code == 'REJECTED'}Abgelehnt{#else}Freigegeben – das Ticket ist jetzt bei der IT{/if}</p>
+      <p class="font-semibold text-slate-900">{#if t.status.code == 'REJECTED'}{i18n:t('approvalDecided.rejected')}{#else}{i18n:t('approvalDecided.approved')}{/if}</p>
       <p class="text-sm text-slate-600 truncate">{t.ticketNumber} · {t.title}</p>
     </div>
-    <a href="/tickets/{t.id}" class="ml-auto text-sm font-semibold text-slate-700 hover:text-slate-900">Ansehen</a>
+    <a href="/tickets/{t.id}" class="ml-auto text-sm font-semibold text-slate-700 hover:text-slate-900">{i18n:t('approvalDecided.view')}</a>
   </div>
 </article>

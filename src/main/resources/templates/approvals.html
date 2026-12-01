@@ -1,13 +1,13 @@
 {#include base}
-{#title}Meine Freigaben{/title}
+{#title}{i18n:t('approvals.title')}{/title}
 {#page}approvals{/page}
 {#content}
 <div class="mx-auto max-w-5xl px-4 sm:px-6 py-10">
   <div class="flex items-center gap-4">
     <span class="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/30"><i data-lucide="stamp" class="h-7 w-7"></i></span>
     <div>
-      <h1 class="text-3xl font-bold tracking-tight text-slate-900">Meine Freigaben</h1>
-      <p class="text-slate-500">Anfragen deines Teams – mit einem Klick freigeben oder ablehnen.</p>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">{i18n:t('approvals.title')}</h1>
+      <p class="text-slate-500">{i18n:t('approvals.intro')}</p>
     </div>
   </div>
 
@@ -24,11 +24,11 @@
             <p class="mt-1 text-sm text-slate-600">{t.description.shorten(220)}</p>
             {#if t.businessJustification}
             <p class="mt-3 inline-flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              <i data-lucide="trending-up" class="h-4 w-4 mt-0.5 shrink-0"></i><span><strong>Nutzen:</strong> {t.businessJustification.shorten(200)}</span>
+              <i data-lucide="trending-up" class="h-4 w-4 mt-0.5 shrink-0"></i><span><strong>{i18n:t('approvals.benefit')}</strong> {t.businessJustification.shorten(200)}</span>
             </p>
             {/if}
             {#if t.changeRequest && t.aiStructuredSpec}
-            <a href="/tickets/{t.id}" class="mt-3 ml-1 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 hover:text-violet-900"><i data-lucide="notebook-pen" class="h-4 w-4"></i>KI-Lastenheft ansehen</a>
+            <a href="/tickets/{t.id}" class="mt-3 ml-1 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 hover:text-violet-900"><i data-lucide="notebook-pen" class="h-4 w-4"></i>{i18n:t('approvals.viewSpec')}</a>
             {/if}
           </div>
         </div>
@@ -36,14 +36,14 @@
       <div class="mt-5 flex flex-wrap items-start gap-3 border-t border-slate-100 pt-5">
         <form hx-post="/approvals/{t.id}/approve" hx-target="#approval-{t.id}" hx-swap="outerHTML">
           <input type="hidden" name="from" value="list">
-          <button class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"><i data-lucide="check" class="h-4 w-4"></i>Freigeben</button>
+          <button class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"><i data-lucide="check" class="h-4 w-4"></i>{i18n:t('action.APPROVE')}</button>
         </form>
         <details class="group flex-1 min-w-64">
-          <summary class="list-none cursor-pointer inline-flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"><i data-lucide="x" class="h-4 w-4"></i>Ablehnen</summary>
+          <summary class="list-none cursor-pointer inline-flex items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"><i data-lucide="x" class="h-4 w-4"></i>{i18n:t('action.REJECT')}</summary>
           <form class="mt-3 flex flex-col sm:flex-row gap-2" hx-post="/approvals/{t.id}/reject" hx-target="#approval-{t.id}" hx-swap="outerHTML">
             <input type="hidden" name="from" value="list">
-            <input name="reason" required placeholder="Begründung (Pflichtfeld)" class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
-            <button class="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">Ablehnen</button>
+            <input name="reason" required placeholder="{i18n:t('approvals.reason.placeholder')}" class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <button class="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">{i18n:t('action.REJECT')}</button>
           </form>
         </details>
       </div>
@@ -51,15 +51,15 @@
     {#else}
     <div class="rounded-3xl bg-white ring-1 ring-slate-200 px-6 py-16 text-center">
       <span class="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-emerald-50 text-emerald-600"><i data-lucide="circle-check-big" class="h-8 w-8"></i></span>
-      <p class="mt-4 text-lg font-semibold text-slate-900">Alles freigegeben!</p>
-      <p class="text-slate-500">Aktuell warten keine Anfragen auf dich.</p>
+      <p class="mt-4 text-lg font-semibold text-slate-900">{i18n:t('approvals.empty.title')}</p>
+      <p class="text-slate-500">{i18n:t('approvals.empty.text')}</p>
     </div>
     {/for}
   </section>
 
   {#if !v.decided.isEmpty}
   <section class="mt-12">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Zuletzt entschieden</h2>
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{i18n:t('approvals.recent')}</h2>
     <div class="mt-3 rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden">
       {#include ticketRows tickets=v.decided itMode=false /}
     </div>

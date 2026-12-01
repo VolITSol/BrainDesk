@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full bg-slate-50">
+<html lang="{i18n:lang.code}" class="h-full bg-slate-50">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -108,7 +108,8 @@
   <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   <link rel="stylesheet" href="/static/app.css?v=3">
-  <script src="/static/app.js?v=3" defer></script>
+  <script>window.I18N = {i18n:js};</script>
+  <script src="/static/app.js?v=4" defer></script>
 </head>
 <body class="h-full text-slate-800" data-page="{#insert page}{/}">
 <div class="min-h-full flex flex-col">
@@ -116,25 +117,25 @@
   <!-- Navbar -->
   <header class="sticky top-0 z-40 bg-white border-b border-slate-200 cd-topline">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center gap-6">
-      <a href="/" class="flex items-center gap-3 shrink-0" title="BrainDesk – Startseite">
+      <a href="/" class="flex items-center gap-3 shrink-0" title="{i18n:t('nav.homeTitle')}">
         <!-- CD: Logo auf weißem Grund, unverzerrt -->
         <img src="/static/logo-elsta.jpg" alt="ELSTA – Knill Gruppe" class="h-11 w-auto">
         <span class="h-8 w-px bg-slate-200"></span>
         <span class="leading-tight">
           <span class="block font-bold text-slate-900">BrainDesk</span>
-          <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-600">IT-Portal</span>
+          <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-600">{i18n:t('nav.portal')}</span>
         </span>
       </a>
 
       <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600">
-        <a data-nav="home" href="/" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2"><i data-lucide="house" class="h-4 w-4"></i>Start</a>
-        <a data-nav="kb" href="/kb" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2"><i data-lucide="book-open" class="h-4 w-4"></i>Wissen</a>
+        <a data-nav="home" href="/" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2"><i data-lucide="house" class="h-4 w-4"></i>{i18n:t('nav.home')}</a>
+        <a data-nav="kb" href="/kb" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2"><i data-lucide="book-open" class="h-4 w-4"></i>{i18n:t('nav.kb')}</a>
         <a data-nav="tickets" href="/tickets" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2">
-          <i data-lucide="{#if inject:currentUser.itAgent}inbox{#else}ticket{/if}" class="h-4 w-4"></i>{#if inject:currentUser.itAgent}Warteschlange{#else}Meine Tickets{/if}
+          <i data-lucide="{#if inject:currentUser.itAgent}inbox{#else}ticket{/if}" class="h-4 w-4"></i>{#if inject:currentUser.itAgent}{i18n:t('nav.queue')}{#else}{i18n:t('tickets.heading.mine')}{/if}
         </a>
         {#if inject:currentUser.approver}
         <a data-nav="approvals" href="/approvals" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2">
-          <i data-lucide="stamp" class="h-4 w-4"></i>Meine Freigaben
+          <i data-lucide="stamp" class="h-4 w-4"></i>{i18n:t('nav.approvals')}
           {#if inject:currentUser.pendingApprovals > 0}
           <span class="ml-0.5 min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold grid place-items-center">{inject:currentUser.pendingApprovals}</span>
           {/if}
@@ -144,16 +145,31 @@
 
       <div class="ml-auto flex items-center gap-3">
         <span class="hidden lg:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium {#if inject:aiSettings.live}bg-violet-50 text-violet-700 ring-1 ring-violet-200{#else}bg-slate-100 text-slate-600 ring-1 ring-slate-200{/if}"
-              title="KI-Backend für den Change-Request-Assistenten">
+              title="{i18n:t('nav.aiBackend')}">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>{inject:aiSettings.providerLabel}
         </span>
 
+        <!-- Language switcher (cookie bd_lang) -->
+        <form method="post" action="/lang" class="flex items-center" title="{i18n:t('lang.label')}">
+          <input type="hidden" name="returnTo" value="/">
+          <label class="relative">
+            <span class="sr-only">{i18n:t('lang.label')}</span>
+            <i data-lucide="languages" class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400"></i>
+            <select name="lang" onchange="this.form.returnTo.value=location.pathname+location.search;this.form.submit()"
+                    class="appearance-none rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+              {#for l in i18n:langs}
+              <option value="{l.code}" {#if l == i18n:lang}selected{/if}>{l.nativeName}</option>
+              {/for}
+            </select>
+          </label>
+        </form>
+
         <!-- Demo user switcher (mock auth – replaced by Entra ID login later) -->
-        <form method="post" action="/switch-user" class="flex items-center gap-2" title="Demo: Benutzer wechseln">
+        <form method="post" action="/switch-user" class="flex items-center gap-2" title="{i18n:t('nav.switchUserTitle')}">
           <input type="hidden" name="returnTo" value="/">
           <span class="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white grid place-items-center text-xs font-bold ring-2 ring-white shadow">{inject:currentUser.user.initials}</span>
           <label class="relative">
-            <span class="sr-only">Benutzer wechseln</span>
+            <span class="sr-only">{i18n:t('nav.switchUser')}</span>
             <select name="userId" onchange="this.form.returnTo.value=location.pathname;this.form.submit()"
                     class="appearance-none rounded-xl border border-slate-200 bg-white pl-3 pr-8 py-2 text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
               {#for u in inject:currentUser.switchableUsers}
@@ -167,10 +183,10 @@
     </div>
     <!-- Mobile nav -->
     <nav class="md:hidden flex items-center gap-1 px-3 pb-2 text-sm font-medium text-slate-600 overflow-x-auto">
-      <a data-nav="home" href="/" class="px-3 py-1.5 rounded-lg">Start</a>
-      <a data-nav="kb" href="/kb" class="px-3 py-1.5 rounded-lg">Wissen</a>
-      <a data-nav="tickets" href="/tickets" class="px-3 py-1.5 rounded-lg">Tickets</a>
-      {#if inject:currentUser.approver}<a data-nav="approvals" href="/approvals" class="px-3 py-1.5 rounded-lg">Freigaben ({inject:currentUser.pendingApprovals})</a>{/if}
+      <a data-nav="home" href="/" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.home')}</a>
+      <a data-nav="kb" href="/kb" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.kb')}</a>
+      <a data-nav="tickets" href="/tickets" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.tickets')}</a>
+      {#if inject:currentUser.approver}<a data-nav="approvals" href="/approvals" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.approvalsShort', inject:currentUser.pendingApprovals)}</a>{/if}
     </nav>
   </header>
 
@@ -184,7 +200,7 @@
       <span class="flex items-center gap-4">
         <a href="/q/swagger-ui" class="hover:text-slate-600">API</a>
         <a href="/q/health" class="hover:text-slate-600">Health</a>
-        <span>Strg + K: Suche</span>
+        <span>{i18n:t('footer.shortcut')}</span>
         <span class="cd-bars" aria-hidden="true"></span>
       </span>
     </div>

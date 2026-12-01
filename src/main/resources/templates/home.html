@@ -1,5 +1,5 @@
 {#include base}
-{#title}Start{/title}
+{#title}{i18n:t('nav.home')}{/title}
 {#page}home{/page}
 {#content}
 <!-- Hero: knowledge search first ("Erst nachschlagen, dann fragen") -->
@@ -12,19 +12,19 @@
     <p class="inline-flex items-center gap-2 rounded-full bg-white/80 ring-1 ring-slate-200 px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
       <i data-lucide="map-pin" class="h-3.5 w-3.5 text-indigo-500"></i>{v.user.location.label} · {v.user.department ?: v.user.role.label}
     </p>
-    <h1 class="cd-line mt-5 text-4xl sm:text-5xl font-bold tracking-tight text-slate-900">Hallo {v.user.firstName}, wie können wir helfen?</h1>
-    <p class="mt-3 text-lg text-slate-500">Erst nachschlagen, dann fragen – viele Antworten findest du in Sekunden.</p>
+    <h1 class="cd-line mt-5 text-4xl sm:text-5xl font-bold tracking-tight text-slate-900">{i18n:t('home.hello', v.user.firstName)}</h1>
+    <p class="mt-3 text-lg text-slate-500">{i18n:t('home.subtitle')}</p>
 
     <div class="relative mt-8 text-left">
       <div class="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-xl shadow-indigo-900/5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500">
         <i data-lucide="search" class="h-6 w-6 text-slate-400 shrink-0"></i>
         <input type="search" name="q" autocomplete="off" data-search-input
-               placeholder="z. B. „VPN verbindet nicht“, „Drucker offline“, „Business Central Berechtigung“"
+               placeholder="{i18n:t('home.search.placeholder')}"
                class="w-full bg-transparent text-lg placeholder:text-slate-400 focus:outline-none"
                hx-get="/kb/search" hx-trigger="input changed delay:300ms, search" hx-target="#home-search-results"
                hx-indicator="#home-search-spinner">
         <i id="home-search-spinner" data-lucide="loader-circle" class="htmx-indicator h-5 w-5 text-indigo-500 animate-spin"></i>
-        <kbd class="hidden sm:inline rounded-md border border-slate-200 px-2 py-0.5 text-xs text-slate-400">Strg K</kbd>
+        <kbd class="hidden sm:inline rounded-md border border-slate-200 px-2 py-0.5 text-xs text-slate-400">{i18n:t('home.search.shortcut')}</kbd>
       </div>
       <div id="home-search-results" class="mt-3"></div>
     </div>
@@ -48,9 +48,9 @@
       <span class="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-500/30">
         <i data-lucide="siren" class="h-7 w-7"></i>
       </span>
-      <h2 class="relative mt-5 text-xl font-bold text-slate-900">Störung melden</h2>
-      <p class="relative mt-1.5 text-slate-500">Etwas funktioniert nicht? Schnell &amp; direkt an die IT.</p>
-      <span class="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600">Jetzt melden <i data-lucide="arrow-right" class="h-4 w-4 group-hover:translate-x-1 transition"></i></span>
+      <h2 class="relative mt-5 text-xl font-bold text-slate-900">{i18n:t('home.incident.title')}</h2>
+      <p class="relative mt-1.5 text-slate-500">{i18n:t('home.incident.text')}</p>
+      <span class="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600">{i18n:t('home.incident.cta')} <i data-lucide="arrow-right" class="h-4 w-4 group-hover:translate-x-1 transition"></i></span>
     </a>
 
     <a href="/tickets/new?type=SERVICE_REQUEST" class="group relative overflow-hidden rounded-3xl bg-white p-7 ring-1 ring-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition">
@@ -58,9 +58,9 @@
       <span class="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/30">
         <i data-lucide="shopping-bag" class="h-7 w-7"></i>
       </span>
-      <h2 class="relative mt-5 text-xl font-bold text-slate-900">Bestellung / Berechtigung</h2>
-      <p class="relative mt-1.5 text-slate-500">Hardware, Software oder Zugriffe – mit automatischer Freigabe.</p>
-      <span class="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-600">Anfrage stellen <i data-lucide="arrow-right" class="h-4 w-4 group-hover:translate-x-1 transition"></i></span>
+      <h2 class="relative mt-5 text-xl font-bold text-slate-900">{i18n:t('type.SERVICE_REQUEST')}</h2>
+      <p class="relative mt-1.5 text-slate-500">{i18n:t('home.request.text')}</p>
+      <span class="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-600">{i18n:t('home.request.cta')} <i data-lucide="arrow-right" class="h-4 w-4 group-hover:translate-x-1 transition"></i></span>
     </a>
 
     <a href="/ideas/new" class="group relative overflow-hidden rounded-3xl p-7 text-white shadow-lg shadow-indigo-500/25 hover:shadow-2xl hover:-translate-y-0.5 transition ai-gradient">
@@ -68,9 +68,9 @@
       <span class="relative grid h-14 w-14 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur">
         <i data-lucide="sparkles" class="h-7 w-7"></i>
       </span>
-      <h2 class="relative mt-5 text-xl font-bold">Idee / Änderung per KI-Assistent</h2>
-      <p class="relative mt-1.5 text-white/80">Einfach in eigenen Worten beschreiben – gerne mit Skizze. Die KI macht daraus eine klare Anforderung.</p>
-      <span class="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold">Idee einreichen <i data-lucide="arrow-right" class="h-4 w-4 group-hover:translate-x-1 transition"></i></span>
+      <h2 class="relative mt-5 text-xl font-bold">{i18n:t('home.idea.title')}</h2>
+      <p class="relative mt-1.5 text-white/80">{i18n:t('home.idea.text')}</p>
+      <span class="relative mt-5 inline-flex items-center gap-1.5 text-sm font-semibold">{i18n:t('home.idea.cta')} <i data-lucide="arrow-right" class="h-4 w-4 group-hover:translate-x-1 transition"></i></span>
     </a>
   </section>
 
@@ -81,11 +81,11 @@
       <div class="flex items-center gap-4">
         <span class="grid h-12 w-12 place-items-center rounded-2xl bg-amber-500 text-white"><i data-lucide="stamp" class="h-6 w-6"></i></span>
         <div>
-          <h2 class="text-lg font-bold text-slate-900">{v.pendingApprovals.size} {#if v.pendingApprovals.size == 1}Anfrage wartet{#else}Anfragen warten{/if} auf deine Freigabe</h2>
-          <p class="text-sm text-slate-600">Mit einem Klick freigeben oder ablehnen.</p>
+          <h2 class="text-lg font-bold text-slate-900">{#if v.pendingApprovals.size == 1}{i18n:t('home.approvals.one')}{#else}{i18n:t('home.approvals.many', v.pendingApprovals.size)}{/if}</h2>
+          <p class="text-sm text-slate-600">{i18n:t('home.approvals.text')}</p>
         </div>
       </div>
-      <a href="/approvals" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Zu meinen Freigaben <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+      <a href="/approvals" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">{i18n:t('home.approvals.cta')} <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
     </div>
   </section>
   {/if}
@@ -95,30 +95,30 @@
   <section class="mt-8">
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
       <a href="/tickets?status=OPEN" class="rounded-2xl bg-white p-5 ring-1 ring-slate-200 hover:ring-sky-300">
-        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="inbox" class="h-4 w-4 text-sky-500"></i>Offen</p>
+        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="inbox" class="h-4 w-4 text-sky-500"></i>{i18n:t('status.OPEN')}</p>
         <p class="mt-1 text-3xl font-bold text-slate-900">{v.itStats.open}</p>
       </a>
       <a href="/tickets?status=APPROVED" class="rounded-2xl bg-white p-5 ring-1 ring-slate-200 hover:ring-emerald-300">
-        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="badge-check" class="h-4 w-4 text-emerald-500"></i>Freigegeben</p>
+        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="badge-check" class="h-4 w-4 text-emerald-500"></i>{i18n:t('status.APPROVED')}</p>
         <p class="mt-1 text-3xl font-bold text-slate-900">{v.itStats.approved}</p>
       </a>
       <a href="/tickets?status=IN_PROGRESS" class="rounded-2xl bg-white p-5 ring-1 ring-slate-200 hover:ring-indigo-300">
-        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="wrench" class="h-4 w-4 text-indigo-500"></i>In Bearbeitung</p>
+        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="wrench" class="h-4 w-4 text-indigo-500"></i>{i18n:t('status.IN_PROGRESS')}</p>
         <p class="mt-1 text-3xl font-bold text-slate-900">{v.itStats.inProgress}</p>
       </a>
       <a href="/tickets?status=PENDING_APPROVAL" class="rounded-2xl bg-white p-5 ring-1 ring-slate-200 hover:ring-amber-300">
-        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="hourglass" class="h-4 w-4 text-amber-500"></i>Wartet auf Freigabe</p>
+        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="hourglass" class="h-4 w-4 text-amber-500"></i>{i18n:t('status.PENDING_APPROVAL')}</p>
         <p class="mt-1 text-3xl font-bold text-slate-900">{v.itStats.pendingApproval}</p>
       </a>
       <a href="/tickets?status=DRAFT_AI_REVIEW" class="rounded-2xl bg-white p-5 ring-1 ring-slate-200 hover:ring-violet-300">
-        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="sparkles" class="h-4 w-4 text-violet-500"></i>KI-Klärung</p>
+        <p class="text-sm text-slate-500 flex items-center gap-1.5"><i data-lucide="sparkles" class="h-4 w-4 text-violet-500"></i>{i18n:t('status.DRAFT_AI_REVIEW')}</p>
         <p class="mt-1 text-3xl font-bold text-slate-900">{v.itStats.aiReview}</p>
       </a>
     </div>
     <div class="mt-5 rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-        <h2 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="list-todo" class="h-5 w-5 text-indigo-500"></i>Aktuelle IT-Warteschlange</h2>
-        <a href="/tickets" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Alle anzeigen</a>
+        <h2 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="list-todo" class="h-5 w-5 text-indigo-500"></i>{i18n:t('home.queue.title')}</h2>
+        <a href="/tickets" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">{i18n:t('home.showAll')}</a>
       </div>
       {#include ticketRows tickets=v.itQueue itMode=true /}
     </div>
@@ -129,14 +129,14 @@
   <section class="mt-8 grid gap-6 lg:grid-cols-5">
     <div class="lg:col-span-3 rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-        <h2 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="ticket" class="h-5 w-5 text-indigo-500"></i>Meine offenen Tickets</h2>
-        <a href="/tickets{#if v.user.itAgent}?scope=mine{/if}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Alle anzeigen</a>
+        <h2 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="ticket" class="h-5 w-5 text-indigo-500"></i>{i18n:t('home.myOpen.title')}</h2>
+        <a href="/tickets{#if v.user.itAgent}?scope=mine{/if}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">{i18n:t('home.showAll')}</a>
       </div>
       {#if v.myOpen.isEmpty}
       <div class="px-6 py-12 text-center">
         <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><i data-lucide="party-popper" class="h-7 w-7"></i></span>
-        <p class="mt-3 font-semibold text-slate-900">Alles erledigt!</p>
-        <p class="text-sm text-slate-500">Du hast gerade keine offenen Tickets.</p>
+        <p class="mt-3 font-semibold text-slate-900">{i18n:t('home.myOpen.emptyTitle')}</p>
+        <p class="text-sm text-slate-500">{i18n:t('home.myOpen.emptyText')}</p>
       </div>
       {#else}
       {#include ticketRows tickets=v.myOpen itMode=false /}
@@ -145,8 +145,8 @@
 
     <div class="lg:col-span-2 rounded-3xl bg-white ring-1 ring-slate-200 overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-        <h2 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="flame" class="h-5 w-5 text-orange-500"></i>Beliebte Hilfe-Artikel</h2>
-        <a href="/kb" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Wissensdatenbank</a>
+        <h2 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="flame" class="h-5 w-5 text-orange-500"></i>{i18n:t('home.popular.title')}</h2>
+        <a href="/kb" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">{i18n:t('home.popular.kb')}</a>
       </div>
       <ul class="divide-y divide-slate-100">
         {#for a in v.popular}
@@ -155,7 +155,7 @@
             <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="{a.category.icon}" class="h-4.5 w-4.5"></i></span>
             <span class="min-w-0">
               <span class="block font-medium text-slate-900 truncate">{a.title}</span>
-              <span class="block text-xs text-slate-500 mt-0.5">{a.category.label} · {a.viewCount} Aufrufe · {a.helpfulCount} fanden das hilfreich</span>
+              <span class="block text-xs text-slate-500 mt-0.5">{a.category.label} · {i18n:t('home.popular.stats', a.viewCount, a.helpfulCount)}</span>
             </span>
           </a>
         </li>

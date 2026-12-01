@@ -1,5 +1,7 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.I18n;
+import com.elsta.braindesk.i18n.Lang;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.*;
@@ -23,23 +25,30 @@ public class MockChangeRequestAnalyzer implements ChangeRequestAnalyzer {
         SYSTEMS.put("teams", "MS Teams");
         SYSTEMS.put("excel|tabelle", "Excel");
         SYSTEMS.put("outlook|e-mail|email|\\bmail", "Outlook / E-Mail");
-        SYSTEMS.put("drucker|scanner|kopierer|scan", "Drucker / Scanner");
+        SYSTEMS.put("drucker|scanner|kopierer|scan|printer|štampač|printač|tiskalnik", "Drucker / Scanner");
         SYSTEMS.put("\\bvpn\\b|homeoffice", "VPN / Homeoffice");
         SYSTEMS.put("sharepoint|intranet", "SharePoint / Intranet");
-        SYSTEMS.put("lager|wareneingang|lieferschein|kommission", "Lager- & Logistikprozess");
-        SYSTEMS.put("produktion|maschine|schicht|\\bmes\\b", "Produktion");
+        SYSTEMS.put("lager|wareneingang|lieferschein|kommission|warehouse|skladi|delivery note|dobavnic|otpremnic", "Lager- & Logistikprozess");
+        SYSTEMS.put("produktion|maschine|schicht|\\bmes\\b|production|proizvodnj|stroj|mašin", "Produktion");
     }
 
     private static final Pattern PROBLEM = Pattern.compile(
             "dauert|langsam|händisch|manuell|nervt|fehler|umständlich|jedes mal|ständig|immer wieder|"
-                    + "unübersichtlich|doppelt|vergessen|kompliziert|abtippen|eintippen|suchen|stört|problem",
+                    + "unübersichtlich|doppelt|vergessen|kompliziert|abtippen|eintippen|suchen|stört|problem|"
+                    + "slow|manual|error|annoying|takes|every time|tedious|"
+                    + "sporo|ručno|greška|greške|dugo|svaki put|"
+                    + "počasi|ročno|napak|vsakič|traja",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern WISH = Pattern.compile(
-            "soll|sollte|wäre|würde|wünsch|möchte|automatisch|besser|gerne|super wenn|ideal|perfekt|statt|anstatt|direkt",
+            "soll|sollte|wäre|würde|wünsch|möchte|automatisch|besser|gerne|super wenn|ideal|perfekt|statt|anstatt|direkt|"
+                    + "should|would|want|wish|automatic|instead|"
+                    + "trebalo|treba|želi|bilo bi|automatsk|umjesto|"
+                    + "moral|želel|bilo bi|avtomatsk|namesto",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern BENEFIT = Pattern.compile(
             "(\\d+[\\d.,]*\\s*(min|minute|std|stunde|h\\b|tag|mal|x\\b|%|stück|lieferschein|auftr|bestellung|kolleg|mitarbeit))|"
-                    + "täglich|jeden tag|wöchentlich|pro woche|pro tag",
+                    + "täglich|jeden tag|wöchentlich|pro woche|pro tag|daily|every day|weekly|"
+                    + "dnevno|svaki dan|sedmično|tjedno|vsak dan|tedensko",
             Pattern.CASE_INSENSITIVE);
 
     @Override
@@ -52,18 +61,19 @@ public class MockChangeRequestAnalyzer implements ChangeRequestAnalyzer {
         boolean hasImage = !ctx.images().isEmpty();
         boolean answered = !ctx.requesterAnswers().isEmpty();
 
+        Lang lang = ctx.lang() == null ? Lang.DE : ctx.lang();
         List<String> questions = new ArrayList<>();
         if (systems.isEmpty() && !hasImage) {
-            questions.add("In welchem Programm oder bei welchem Ablauf passiert das – z. B. Business Central, ELO, Excel, Teams oder am Drucker?");
+            questions.add(I18n.tl(lang, "ai.mock.q.system"));
         }
         if (!hasProblem || all.length() < 60) {
-            questions.add("Was genau stört dich heute daran – dauert es zu lange, passieren Fehler oder fehlt dir etwas?");
+            questions.add(I18n.tl(lang, "ai.mock.q.problem"));
         }
         if (!hasWish) {
-            questions.add("Wie sähe für dich die perfekte Lösung aus? Ein Satz reicht völlig.");
+            questions.add(I18n.tl(lang, "ai.mock.q.wish"));
         }
         if (questions.size() < 3 && !hasBenefit && !answered) {
-            questions.add("Wie oft kommt das ungefähr vor (z. B. täglich oder wöchentlich) und wie viele Kolleg:innen betrifft es?");
+            questions.add(I18n.tl(lang, "ai.mock.q.frequency"));
         }
 
         boolean clear = ctx.lastRound()
@@ -74,13 +84,13 @@ public class MockChangeRequestAnalyzer implements ChangeRequestAnalyzer {
         if (!clear) {
             List<String> q = questions.stream().limit(3).toList();
             String msg = answered
-                    ? "Danke dir, " + name + "! Fast geschafft – nur noch " + (q.size() == 1 ? "eine Kleinigkeit:" : "kurz zu diesen Punkten:")
-                    : "Danke für deine Idee, " + name + "! Damit die IT genau versteht, was du brauchst, habe ich noch "
-                    + (q.size() == 1 ? "eine kurze Frage:" : q.size() + " kurze Fragen:");
-            return new ChangeRequestAssessment(false, msg, q, null, null, imageNote(ctx));
+                    ? I18n.tl(lang, q.size() == 1 ? "ai.mock.followUp.one" : "ai.mock.followUp.many", name)
+                    : I18n.tl(lang, q.size() == 1 ? "ai.mock.intro.one" : "ai.mock.intro.many", name, q.size());
+            return new ChangeRequestAssessment(false, msg, q, null, null, imageNote(ctx, lang));
         }
 
-        String system = systems.isEmpty() ? "(offen – mit IT klären)" : String.join(", ", systems);
+        String open = "(" + I18n.tl(lang, "ai.openWithIt") + ")";
+        String system = systems.isEmpty() ? open : String.join(", ", systems);
         List<String> sentences = sentences(all);
         String problemText = sentences.stream().filter(s -> PROBLEM.matcher(s).find())
                 .collect(Collectors.joining(" "));
@@ -89,31 +99,28 @@ public class MockChangeRequestAnalyzer implements ChangeRequestAnalyzer {
 
         String title = buildTitle(systems, ctx.originalText());
         var spec = new ChangeRequestAssessment.Spec(
-                "Verbesserung im Bereich " + (systems.isEmpty() ? "Arbeitsablauf" : systems.get(0))
-                        + ": " + firstSentence(ctx.originalText()),
+                I18n.tl(lang, "ai.mock.goal", systems.isEmpty() ? I18n.tl(lang, "ai.mock.workflow") : systems.get(0),
+                        firstSentence(ctx.originalText())),
                 problemText.isBlank() ? ctx.originalText().trim() : problemText,
-                wishes.isEmpty() ? "- (offen – mit IT klären)" : wishes.stream().map(w -> "- " + w).collect(Collectors.joining("\n")),
+                wishes.isEmpty() ? "- " + open : wishes.stream().map(w -> "- " + w).collect(Collectors.joining("\n")),
                 system,
                 benefit != null
-                        ? benefit + " (Angabe der anfragenden Person)"
-                        : "Zeitersparnis und weniger Fehler im Tagesgeschäft am Standort " + ctx.location()
-                        + " (grobe Schätzung – mit Fachbereich verifizieren)");
-        String msg = "Super, " + name + ", jetzt ist alles klar! Ich habe daraus eine strukturierte Anforderung "
-                + "(Lastenheft) erstellt und sie zur Freigabe weitergeleitet.";
-        return new ChangeRequestAssessment(true, msg, List.of(), title, spec, imageNote(ctx));
+                        ? I18n.tl(lang, "ai.mock.benefit.stated", benefit)
+                        : I18n.tl(lang, "ai.mock.benefit.estimated", ctx.location()));
+        String msg = I18n.tl(lang, "ai.mock.done", name);
+        return new ChangeRequestAssessment(true, msg, List.of(), title, spec, imageNote(ctx, lang));
     }
 
     @Override
     public String displayName() {
-        return "Demo-Modus (regelbasiert)";
+        return I18n.t("ai.provider.mockRules");
     }
 
-    private static String imageNote(ChangeRequestContext ctx) {
+    private static String imageNote(ChangeRequestContext ctx, Lang lang) {
         if (ctx.images().isEmpty()) {
             return null;
         }
-        return ctx.images().size() + " Bild(er) angehängt (Skizze/Screenshot). Im Demo-Modus erfolgt keine "
-                + "automatische Bildanalyse – mit API-Key wertet das Vision-Modell die Skizze aus.";
+        return I18n.tl(lang, "ai.mock.imageNote", ctx.images().size());
     }
 
     private static List<String> detectSystems(String text) {

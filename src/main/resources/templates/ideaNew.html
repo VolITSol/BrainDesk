@@ -1,18 +1,18 @@
 {#include base}
-{#title}Idee per KI-Assistent{/title}
+{#title}{i18n:t('idea.pageTitle')}{/title}
 {#page}tickets{/page}
 {#content}
 <div class="relative">
   <div class="absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-violet-100/70 via-indigo-50/40 to-transparent"></div>
   <div class="mx-auto max-w-4xl px-4 sm:px-6 py-10">
-    <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>Zurück</a>
+    <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('idea.back')}</a>
 
     <div class="mt-6 text-center">
       <span class="mx-auto grid h-16 w-16 place-items-center rounded-3xl ai-gradient text-white shadow-xl shadow-indigo-500/30">
         <i data-lucide="sparkles" class="h-8 w-8"></i>
       </span>
-      <h1 class="mt-5 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Was nervt dich – oder was wünschst du dir?</h1>
-      <p class="mt-3 text-lg text-slate-500 max-w-2xl mx-auto">Schreib einfach drauflos, wie du es einer Kollegin erzählen würdest. Unser KI-Assistent stellt bei Bedarf Rückfragen und macht daraus eine saubere Anforderung für die IT.</p>
+      <h1 class="mt-5 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">{i18n:t('idea.heading')}</h1>
+      <p class="mt-3 text-lg text-slate-500 max-w-2xl mx-auto">{i18n:t('idea.intro')}</p>
     </div>
 
     <form method="post" action="/ideas" enctype="multipart/form-data" data-ai-overlay class="mt-10 space-y-6">
@@ -24,19 +24,19 @@
 
       <div class="rounded-3xl bg-white p-2 shadow-xl shadow-indigo-900/5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-violet-500">
         <textarea name="text" rows="7" required data-autosize autofocus
-                  placeholder="Beschreibe in eigenen Worten, was dich nervt oder was du dir wünschst …&#10;&#10;z. B. „Jeden Morgen tippe ich die Lieferscheinnummern händisch in ELO ein. Das dauert ewig. Wäre super, wenn das automatisch geht.“"
+                  placeholder="{i18n:t('idea.placeholder')}"
                   class="w-full resize-none rounded-2xl px-5 py-4 text-lg leading-relaxed placeholder:text-slate-400 focus:outline-none">{text}</textarea>
       </div>
 
       <div class="grid gap-6 md:grid-cols-2">
         <!-- Photo / screenshot upload -->
         <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-5">
-          <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="camera" class="h-5 w-5 text-violet-500"></i>Foto einer Skizze oder Screenshot</h2>
-          <p class="text-sm text-slate-500">Handskizze abfotografiert? Einfach hochladen.</p>
+          <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="camera" class="h-5 w-5 text-violet-500"></i>{i18n:t('idea.upload.title')}</h2>
+          <p class="text-sm text-slate-500">{i18n:t('idea.upload.hint')}</p>
           <div data-dropzone class="mt-4 flex h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 text-center transition hover:border-violet-300">
             <i data-lucide="image-up" class="h-10 w-10 text-slate-400"></i>
-            <p class="mt-3 text-sm text-slate-600"><span class="font-semibold text-violet-600">Bild auswählen</span> oder hierher ziehen</p>
-            <p class="mt-1 text-xs text-slate-400">oder Screenshot mit <kbd class="rounded border border-slate-200 bg-white px-1">Strg+V</kbd> einfügen</p>
+            <p class="mt-3 text-sm text-slate-600"><span class="font-semibold text-violet-600">{i18n:t('idea.upload.choose')}</span> {i18n:t('idea.upload.orDrag')}</p>
+            <p class="mt-1 text-xs text-slate-400">{i18n:t('idea.upload.pastePre')} <kbd class="rounded border border-slate-200 bg-white px-1">{i18n:t('idea.upload.pasteKey')}</kbd> {i18n:t('idea.upload.pastePost')}</p>
             <input type="file" name="files" multiple accept="image/*" class="sr-only">
           </div>
           <div data-preview class="mt-3 flex flex-wrap gap-3"></div>
@@ -46,45 +46,45 @@
         <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-5" data-sketchpad>
           <div class="flex items-start justify-between gap-2">
             <div>
-              <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="pencil-ruler" class="h-5 w-5 text-violet-500"></i>Schnell aufmalen</h2>
-              <p class="text-sm text-slate-500">Mit Maus, Finger oder Stift.</p>
+              <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="pencil-ruler" class="h-5 w-5 text-violet-500"></i>{i18n:t('idea.sketch.title')}</h2>
+              <p class="text-sm text-slate-500">{i18n:t('idea.sketch.hint')}</p>
             </div>
             <div class="flex items-center gap-1">
-              <button type="button" data-undo title="Rückgängig" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><i data-lucide="undo-2" class="h-4 w-4"></i></button>
-              <button type="button" data-clear title="Alles löschen" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-rose-600"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+              <button type="button" data-undo title="{i18n:t('idea.sketch.undo')}" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><i data-lucide="undo-2" class="h-4 w-4"></i></button>
+              <button type="button" data-clear title="{i18n:t('idea.sketch.clear')}" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-rose-600"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div class="relative mt-4">
             <canvas class="sketch-canvas block h-56 w-full rounded-2xl ring-1 ring-slate-200"></canvas>
-            <p data-empty-hint class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-slate-300">Hier zeichnen …</p>
+            <p data-empty-hint class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-slate-300">{i18n:t('idea.sketch.drawHere')}</p>
           </div>
           <div class="mt-3 flex items-center gap-2">
-            <button type="button" data-color="#1e293b" class="h-6 w-6 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-indigo-500" title="Schwarz"></button>
-            <button type="button" data-color="#dc2626" class="h-6 w-6 rounded-full bg-red-600" title="Rot"></button>
-            <button type="button" data-color="#2563eb" class="h-6 w-6 rounded-full bg-blue-600" title="Blau"></button>
-            <button type="button" data-color="#16a34a" class="h-6 w-6 rounded-full bg-green-600" title="Grün"></button>
+            <button type="button" data-color="#1e293b" class="h-6 w-6 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-indigo-500" title="{i18n:t('idea.sketch.black')}"></button>
+            <button type="button" data-color="#dc2626" class="h-6 w-6 rounded-full bg-red-600" title="{i18n:t('idea.sketch.red')}"></button>
+            <button type="button" data-color="#2563eb" class="h-6 w-6 rounded-full bg-blue-600" title="{i18n:t('idea.sketch.blue')}"></button>
+            <button type="button" data-color="#16a34a" class="h-6 w-6 rounded-full bg-green-600" title="{i18n:t('idea.sketch.green')}"></button>
             <span class="mx-2 h-5 w-px bg-slate-200"></span>
-            <button type="button" data-size="2" class="grid h-7 w-7 place-items-center rounded-lg hover:bg-slate-100" title="Dünn"><span class="h-1 w-1 rounded-full bg-slate-700"></span></button>
-            <button type="button" data-size="4" class="grid h-7 w-7 place-items-center rounded-lg bg-slate-200 hover:bg-slate-100" title="Mittel"><span class="h-2 w-2 rounded-full bg-slate-700"></span></button>
-            <button type="button" data-size="8" class="grid h-7 w-7 place-items-center rounded-lg hover:bg-slate-100" title="Dick"><span class="h-3 w-3 rounded-full bg-slate-700"></span></button>
+            <button type="button" data-size="2" class="grid h-7 w-7 place-items-center rounded-lg hover:bg-slate-100" title="{i18n:t('idea.sketch.thin')}"><span class="h-1 w-1 rounded-full bg-slate-700"></span></button>
+            <button type="button" data-size="4" class="grid h-7 w-7 place-items-center rounded-lg bg-slate-200 hover:bg-slate-100" title="{i18n:t('idea.sketch.medium')}"><span class="h-2 w-2 rounded-full bg-slate-700"></span></button>
+            <button type="button" data-size="8" class="grid h-7 w-7 place-items-center rounded-lg hover:bg-slate-100" title="{i18n:t('idea.sketch.thick')}"><span class="h-3 w-3 rounded-full bg-slate-700"></span></button>
           </div>
           <input type="file" name="sketch" accept="image/png" class="hidden">
         </div>
       </div>
 
       <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-5">
-        <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="eye" class="h-5 w-5 text-violet-500"></i>Beobachter:innen <span class="text-sm font-normal text-slate-400">(optional)</span></h2>
-        <p class="text-sm text-slate-500">Kolleg:innen, die die Idee mitverfolgen und mitschreiben sollen.</p>
+        <h2 class="flex items-center gap-2 font-semibold text-slate-900"><i data-lucide="eye" class="h-5 w-5 text-violet-500"></i>{i18n:t('idea.watchers.title')} <span class="text-sm font-normal text-slate-400">{i18n:t('idea.watchers.optional')}</span></h2>
+        <p class="text-sm text-slate-500">{i18n:t('idea.watchers.hint')}</p>
         <div class="mt-3">{#include userPicker users=inject:currentUser.otherUsers /}</div>
       </div>
 
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl bg-slate-900 p-5 text-white">
         <p class="flex items-center gap-3 text-sm text-white/80">
           <i data-lucide="shield-check" class="h-5 w-5 text-emerald-400 shrink-0"></i>
-          Danach geht's automatisch weiter: KI-Klärung → Freigabe durch {#if inject:currentUser.user.manager}{inject:currentUser.user.manager.name}{#else}dich selbst (automatisch){/if} → Umsetzung durch die IT.
+          {#if inject:currentUser.user.manager}{i18n:t('idea.flow', inject:currentUser.user.manager.name)}{#else}{i18n:t('idea.flow', '@idea.flow.self')}{/if}
         </p>
         <button type="submit" class="shrink-0 inline-flex items-center gap-2 rounded-2xl ai-gradient px-7 py-3.5 text-base font-semibold shadow-lg shadow-violet-500/30 hover:brightness-110">
-          <i data-lucide="wand-sparkles" class="h-5 w-5"></i>An den KI-Assistenten senden
+          <i data-lucide="wand-sparkles" class="h-5 w-5"></i>{i18n:t('idea.submit')}
         </button>
       </div>
     </form>
@@ -95,12 +95,12 @@
 <div id="ai-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm">
   <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl text-center">
     <span class="mx-auto grid h-16 w-16 place-items-center rounded-3xl ai-gradient text-white ai-pulse"><i data-lucide="brain-circuit" class="h-8 w-8"></i></span>
-    <h2 class="mt-5 text-xl font-bold text-slate-900">Der KI-Assistent denkt nach …</h2>
+    <h2 class="mt-5 text-xl font-bold text-slate-900">{i18n:t('idea.overlay.title')}</h2>
     <ul class="mt-5 space-y-2.5 text-left text-sm text-slate-600">
-      <li data-ai-step class="flex items-center gap-2 transition-opacity"><i data-lucide="file-text" class="h-4 w-4 text-violet-500"></i>Ich lese deine Beschreibung</li>
-      <li data-ai-step class="flex items-center gap-2 transition-opacity" style="opacity:.35"><i data-lucide="scan-eye" class="h-4 w-4 text-violet-500"></i>Ich schaue mir Skizze &amp; Screenshots an</li>
-      <li data-ai-step class="flex items-center gap-2 transition-opacity" style="opacity:.35"><i data-lucide="list-checks" class="h-4 w-4 text-violet-500"></i>Ich prüfe, ob die IT alles Nötige weiß</li>
-      <li data-ai-step class="flex items-center gap-2 transition-opacity" style="opacity:.35"><i data-lucide="notebook-pen" class="h-4 w-4 text-violet-500"></i>Ich formuliere die Anforderung</li>
+      <li data-ai-step class="flex items-center gap-2 transition-opacity"><i data-lucide="file-text" class="h-4 w-4 text-violet-500"></i>{i18n:t('idea.overlay.step1')}</li>
+      <li data-ai-step class="flex items-center gap-2 transition-opacity" style="opacity:.35"><i data-lucide="scan-eye" class="h-4 w-4 text-violet-500"></i>{i18n:t('idea.overlay.step2')}</li>
+      <li data-ai-step class="flex items-center gap-2 transition-opacity" style="opacity:.35"><i data-lucide="list-checks" class="h-4 w-4 text-violet-500"></i>{i18n:t('idea.overlay.step3')}</li>
+      <li data-ai-step class="flex items-center gap-2 transition-opacity" style="opacity:.35"><i data-lucide="notebook-pen" class="h-4 w-4 text-violet-500"></i>{i18n:t('idea.overlay.step4')}</li>
     </ul>
   </div>
 </div>

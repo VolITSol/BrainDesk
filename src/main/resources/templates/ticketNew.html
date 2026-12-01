@@ -4,7 +4,7 @@
 {#content}
 {#let sr=type.serviceRequest}
 <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10">
-  <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>Zurück</a>
+  <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('new.back')}</a>
 
   <div class="mt-5 flex items-center gap-4">
     <span class="grid h-14 w-14 place-items-center rounded-2xl text-white shadow-lg {#if type.code == 'INCIDENT'}bg-gradient-to-br from-rose-500 to-orange-500 shadow-rose-500/30{#else}bg-gradient-to-br from-sky-500 to-blue-600 shadow-sky-500/30{/if}">
@@ -12,7 +12,7 @@
     </span>
     <div>
       <h1 class="text-3xl font-bold tracking-tight text-slate-900">{type.label}</h1>
-      <p class="text-slate-500">{#if type.code == 'INCIDENT'}Beschreibe kurz, was nicht funktioniert – wir melden uns so schnell wie möglich.{#else}Wähle die Art der Anforderung und fülle das Formular aus – deine Führungskraft gibt sie mit einem Klick frei.{/if}</p>
+      <p class="text-slate-500">{#if type.code == 'INCIDENT'}{i18n:t('new.intro.incident')}{#else}{i18n:t('new.intro.request')}{/if}</p>
     </div>
   </div>
 
@@ -36,7 +36,7 @@
       <!-- Step 1: kind of request -->
       <fieldset>
         <legend class="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">1</span>Was möchtest du anfordern?
+          <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">1</span>{i18n:t('new.step1')}
         </legend>
         <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {#for c in categories}
@@ -55,7 +55,7 @@
       </fieldset>
 
       <p data-pick-hint class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
-        <i data-lucide="mouse-pointer-click" class="h-4 w-4"></i>Wähle oben eine Anforderung – danach erscheint das passende Formular.
+        <i data-lucide="mouse-pointer-click" class="h-4 w-4"></i>{i18n:t('new.pickHint')}
       </p>
 
       <!-- Step 2: structured forms per category -->
@@ -63,17 +63,17 @@
       {#if !c.freeText}
       <div data-category-form="{c.code}" hidden class="space-y-5">
         <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">2</span>Formular „{c.label}“
-          <span class="ml-auto text-xs font-normal text-slate-400"><span class="text-rose-500">*</span> Pflichtfeld</span>
+          <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">2</span>{i18n:t('new.formTitle', c.label)}
+          <span class="ml-auto text-xs font-normal text-slate-400"><span class="text-rose-500">*</span> {i18n:t('new.required')}</span>
         </h2>
         {#for s in c.sections}
         <fieldset class="rounded-2xl bg-slate-50/60 ring-1 ring-slate-200 p-5">
-          <legend class="sr-only">{s.title}</legend>
+          <legend class="sr-only">{i18n:text(s.title)}</legend>
           <div class="flex items-start gap-3">
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-slate-200 text-{c.color}-600"><i data-lucide="{s.icon}" class="h-4.5 w-4.5"></i></span>
             <div>
-              <p class="font-semibold text-slate-900">{s.title}</p>
-              {#if s.hint}<p class="text-xs text-slate-500">{s.hint}</p>{/if}
+              <p class="font-semibold text-slate-900">{i18n:text(s.title)}</p>
+              {#if s.hint}<p class="text-xs text-slate-500">{i18n:text(s.hint)}</p>{/if}
             </div>
           </div>
           <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -83,58 +83,58 @@
               {#is 'CHECKBOX'}
               <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200 hover:ring-slate-300">
                 <input type="checkbox" name="rf.{f.key}" value="Ja" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                <span class="text-sm text-slate-700">{f.label}</span>
+                <span class="text-sm text-slate-700">{i18n:text(f.label)}</span>
               </label>
               {#is 'RADIO'}
-              <p class="text-sm font-medium text-slate-700">{f.label}{#if f.required} <span class="text-rose-500">*</span>{/if}</p>
-              {#if f.hint}<p class="text-xs text-slate-500 mt-0.5">{f.hint}</p>{/if}
-              <div class="mt-2 flex flex-wrap gap-2" {#if f.required}data-required-group="{f.label}"{/if}>
+              <p class="text-sm font-medium text-slate-700">{i18n:text(f.label)}{#if f.required} <span class="text-rose-500">*</span>{/if}</p>
+              {#if f.hint}<p class="text-xs text-slate-500 mt-0.5">{i18n:text(f.hint)}</p>{/if}
+              <div class="mt-2 flex flex-wrap gap-2" {#if f.required}data-required-group="{i18n:text(f.label)}"{/if}>
                 {#for o in f.options}
                 <label class="cursor-pointer">
                   <input type="radio" name="rf.{f.key}" value="{o}" class="peer sr-only">
-                  <span class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm text-slate-700 ring-1 ring-slate-200 transition hover:ring-slate-300 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400">{o}</span>
+                  <span class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm text-slate-700 ring-1 ring-slate-200 transition hover:ring-slate-300 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400">{i18n:text(o)}</span>
                 </label>
                 {/for}
               </div>
               {#is 'CHECKBOXES'}
-              <p class="text-sm font-medium text-slate-700">{f.label}{#if f.required} <span class="text-rose-500">*</span>{/if}</p>
-              {#if f.hint}<p class="text-xs text-slate-500 mt-0.5">{f.hint}</p>{/if}
-              <div class="mt-2 flex flex-wrap gap-2" {#if f.required}data-required-group="{f.label}"{/if}>
+              <p class="text-sm font-medium text-slate-700">{i18n:text(f.label)}{#if f.required} <span class="text-rose-500">*</span>{/if}</p>
+              {#if f.hint}<p class="text-xs text-slate-500 mt-0.5">{i18n:text(f.hint)}</p>{/if}
+              <div class="mt-2 flex flex-wrap gap-2" {#if f.required}data-required-group="{i18n:text(f.label)}"{/if}>
                 {#for o in f.options}
                 <label class="cursor-pointer">
                   <input type="checkbox" name="rf.{f.key}" value="{o}" data-multi class="peer sr-only">
                   <span class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200 transition hover:ring-slate-300 peer-checked:bg-indigo-50 peer-checked:text-indigo-800 peer-checked:ring-2 peer-checked:ring-indigo-500 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400">
-                    <i data-lucide="check" class="chip-check h-3.5 w-3.5"></i>{o}
+                    <i data-lucide="check" class="chip-check h-3.5 w-3.5"></i>{i18n:text(o)}
                   </span>
                 </label>
                 {/for}
               </div>
               {#is 'APPROVER'}
-              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{f.label}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
+              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{i18n:text(f.label)}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
               <select id="rf-{c.code}-{f.key}" name="rf.{f.key}" {#if f.required}required{/if}
                       class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="">Bitte wählen …</option>
+                <option value="">{i18n:t('new.pleaseChoose')}</option>
                 {#for u in inject:currentUser.approvers}<option value="{u.id}">{u.name}{#if u.jobTitle} – {u.jobTitle}{/if}</option>{/for}
               </select>
-              {#if f.hint}<p class="text-xs text-slate-400 mt-1">{f.hint}</p>{/if}
+              {#if f.hint}<p class="text-xs text-slate-400 mt-1">{i18n:text(f.hint)}</p>{/if}
               {#is 'SELECT'}
-              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{f.label}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
+              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{i18n:text(f.label)}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
               <select id="rf-{c.code}-{f.key}" name="rf.{f.key}" {#if f.required}required{/if}
                       class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="">Bitte wählen …</option>
-                {#for o in f.options}<option value="{o}">{o}</option>{/for}
+                <option value="">{i18n:t('new.pleaseChoose')}</option>
+                {#for o in f.options}<option value="{o}">{i18n:text(o)}</option>{/for}
               </select>
               {#is 'TEXTAREA'}
-              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{f.label}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
-              {#if f.hint}<p class="text-xs text-slate-500 mt-0.5">{f.hint}</p>{/if}
-              <textarea id="rf-{c.code}-{f.key}" name="rf.{f.key}" rows="2" data-autosize {#if f.required}required{/if} placeholder="{f.placeholder}"
+              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{i18n:text(f.label)}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
+              {#if f.hint}<p class="text-xs text-slate-500 mt-0.5">{i18n:text(f.hint)}</p>{/if}
+              <textarea id="rf-{c.code}-{f.key}" name="rf.{f.key}" rows="2" data-autosize {#if f.required}required{/if} placeholder="{i18n:text(f.placeholder)}"
                         class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
               {#else}
-              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{f.label}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
+              <label for="rf-{c.code}-{f.key}" class="block text-sm font-medium text-slate-700">{i18n:text(f.label)}{#if f.required} <span class="text-rose-500">*</span>{/if}</label>
               <input id="rf-{c.code}-{f.key}" name="rf.{f.key}" type="{#if f.kindName == 'DATE'}date{#else}text{/if}" {#if f.required}required{/if}
-                     placeholder="{f.placeholder}" autocomplete="off" maxlength="500"
+                     placeholder="{i18n:text(f.placeholder)}" autocomplete="off" maxlength="500"
                      class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              {#if f.hint}<p class="text-xs text-slate-400 mt-1">{f.hint}</p>{/if}
+              {#if f.hint}<p class="text-xs text-slate-400 mt-1">{i18n:text(f.hint)}</p>{/if}
               {/when}
             </div>
             {/for}
@@ -150,20 +150,20 @@
       <div {#if sr}data-category-form="OTHER" hidden{/if} class="space-y-6">
         {#if sr}
         <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">2</span>Beschreibe dein Anliegen
+          <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">2</span>{i18n:t('new.describe')}
         </h2>
         {/if}
         <div>
-          <label for="title" class="block text-sm font-semibold text-slate-900">{#if type.code == 'INCIDENT'}Was funktioniert nicht?{#else}Was benötigst du?{/if}</label>
+          <label for="title" class="block text-sm font-semibold text-slate-900">{#if type.code == 'INCIDENT'}{i18n:t('new.title.incident')}{#else}{i18n:t('new.title.request')}{/if}</label>
           <input id="title" name="title" value="{title}" required maxlength="200" autocomplete="off"
-                 placeholder="{#if type.code == 'INCIDENT'}z. B. Drucker in Halle 2 druckt nicht{#else}z. B. Zugriff auf Business Central Einkauf{/if}"
+                 placeholder="{#if type.code == 'INCIDENT'}{i18n:t('new.title.incident.ph')}{#else}{i18n:t('new.title.request.ph')}{/if}"
                  class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
                  hx-get="/tickets/deflect" hx-trigger="input changed delay:500ms" hx-target="#deflection" hx-include="#title, #description">
         </div>
 
         <div>
-          <label for="description" class="block text-sm font-semibold text-slate-900">Beschreibung</label>
-          <p class="text-xs text-slate-500 mt-0.5">{#if type.code == 'INCIDENT'}Was hast du gemacht, was ist passiert, gibt es eine Fehlermeldung?{#else}Für wen, was genau und bis wann?{/if}</p>
+          <label for="description" class="block text-sm font-semibold text-slate-900">{i18n:t('new.description')}</label>
+          <p class="text-xs text-slate-500 mt-0.5">{#if type.code == 'INCIDENT'}{i18n:t('new.description.hint.incident')}{#else}{i18n:t('new.description.hint.request')}{/if}</p>
           <textarea id="description" name="description" rows="5" required data-autosize
                     class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     hx-get="/tickets/deflect" hx-trigger="input changed delay:600ms" hx-target="#deflection" hx-include="#title, #description">{description}</textarea>
@@ -171,30 +171,30 @@
 
         {#if sr}
         <div>
-          <label for="businessJustification" class="block text-sm font-semibold text-slate-900">Wofür brauchst du das?</label>
-          <p class="text-xs text-slate-500 mt-0.5">Kurze Begründung – hilft deiner Führungskraft bei der Freigabe.</p>
+          <label for="businessJustification" class="block text-sm font-semibold text-slate-900">{i18n:t('new.justification')}</label>
+          <p class="text-xs text-slate-500 mt-0.5">{i18n:t('new.justification.hint')}</p>
           <textarea id="businessJustification" name="businessJustification" rows="2" required data-autosize
-                    placeholder="z. B. Neue Kollegin ab 01.12. muss Bestellungen anlegen können"
+                    placeholder="{i18n:t('new.justification.ph')}"
                     class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500">{justification}</textarea>
         </div>
         {/if}
 
         {#if type.code == 'INCIDENT'}
         <fieldset>
-          <legend class="block text-sm font-semibold text-slate-900">Wie dringend ist es?</legend>
+          <legend class="block text-sm font-semibold text-slate-900">{i18n:t('new.urgency')}</legend>
           <div class="mt-2 grid gap-3 sm:grid-cols-2">
             <label class="cursor-pointer">
               <input type="radio" name="priority" value="NORMAL" class="peer sr-only" checked>
               <span class="flex items-center gap-3 rounded-2xl ring-1 ring-slate-200 p-4 peer-checked:ring-2 peer-checked:ring-indigo-500 peer-checked:bg-indigo-50/50">
                 <i data-lucide="coffee" class="h-5 w-5 text-slate-500"></i>
-                <span><span class="block font-semibold text-slate-900">Normal</span><span class="block text-xs text-slate-500">Ich kann weiterarbeiten</span></span>
+                <span><span class="block font-semibold text-slate-900">{i18n:t('priority.NORMAL')}</span><span class="block text-xs text-slate-500">{i18n:t('new.urgency.normal')}</span></span>
               </span>
             </label>
             <label class="cursor-pointer">
               <input type="radio" name="priority" value="HIGH" class="peer sr-only">
               <span class="flex items-center gap-3 rounded-2xl ring-1 ring-slate-200 p-4 peer-checked:ring-2 peer-checked:ring-rose-500 peer-checked:bg-rose-50/50">
                 <i data-lucide="flame" class="h-5 w-5 text-rose-500"></i>
-                <span><span class="block font-semibold text-slate-900">Hoch</span><span class="block text-xs text-slate-500">Ich kann nicht arbeiten / Produktion betroffen</span></span>
+                <span><span class="block font-semibold text-slate-900">{i18n:t('priority.HIGH')}</span><span class="block text-xs text-slate-500">{i18n:t('new.urgency.high')}</span></span>
               </span>
             </label>
           </div>
@@ -203,22 +203,22 @@
       </div>
 
       <div {#if sr}data-after-category hidden{/if}>
-        <span class="flex items-center gap-2 text-sm font-semibold text-slate-900"><i data-lucide="eye" class="h-4 w-4 text-slate-400"></i>Beobachter:innen <span class="font-normal text-slate-400">(optional)</span></span>
-        <p class="text-xs text-slate-500 mt-0.5">Sehen das Ticket, können mitschreiben und finden es unter „Meine Tickets“.</p>
+        <span class="flex items-center gap-2 text-sm font-semibold text-slate-900"><i data-lucide="eye" class="h-4 w-4 text-slate-400"></i>{i18n:t('new.watchers')} <span class="font-normal text-slate-400">{i18n:t('new.optional')}</span></span>
+        <p class="text-xs text-slate-500 mt-0.5">{i18n:t('new.watchers.hint')}</p>
         {#if sr}
         <p data-cats="ONBOARDING OFFBOARDING" hidden class="mt-2 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-          <i data-lucide="users" class="h-4 w-4"></i>Die Personalabteilung (HR) wird automatisch als Beobachter:in hinzugefügt.
+          <i data-lucide="users" class="h-4 w-4"></i>{i18n:t('new.watchers.hr')}
         </p>
         {/if}
         <div class="mt-2">{#include userPicker users=inject:currentUser.otherUsers selected=watcherIds /}</div>
       </div>
 
       <div {#if sr}data-after-category hidden{/if}>
-        <span class="block text-sm font-semibold text-slate-900">{#if sr}Screenshot, Foto oder Dokument{#else}Screenshot oder Foto{/if} <span class="font-normal text-slate-400">(optional)</span></span>
-        {#if sr}<p class="text-xs text-slate-500 mt-0.5">z. B. unterschriebenes QWF 202, Angebot oder Screenshot der gewünschten Berechtigung.</p>{/if}
+        <span class="block text-sm font-semibold text-slate-900">{#if sr}{i18n:t('new.files.request')}{#else}{i18n:t('new.files.incident')}{/if} <span class="font-normal text-slate-400">{i18n:t('new.optional')}</span></span>
+        {#if sr}<p class="text-xs text-slate-500 mt-0.5">{i18n:t('new.files.hint')}</p>{/if}
         <div data-dropzone class="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center transition hover:border-indigo-300">
           <i data-lucide="image-up" class="h-8 w-8 text-slate-400"></i>
-          <p class="mt-2 text-sm text-slate-600"><span class="font-semibold text-indigo-600">Datei auswählen</span>, hierher ziehen oder mit <kbd class="rounded border border-slate-200 bg-white px-1">Strg+V</kbd> einfügen</p>
+          <p class="mt-2 text-sm text-slate-600"><span class="font-semibold text-indigo-600">{i18n:t('new.files.choose')}</span>{i18n:t('new.files.dragOr')} <kbd class="rounded border border-slate-200 bg-white px-1">{i18n:t('new.files.pasteKey')}</kbd> {i18n:t('new.files.paste')}</p>
           <p class="text-xs text-slate-400">PNG, JPG, WEBP, PDF · max. 15 MB</p>
           <input type="file" name="files" multiple accept="image/*,application/pdf,text/plain" class="sr-only">
         </div>
@@ -229,17 +229,17 @@
         {#if sr}
         <p class="flex items-center gap-2 text-sm text-slate-500" data-not-cats="ONBOARDING OFFBOARDING">
           <i data-lucide="stamp" class="h-4 w-4 text-amber-500"></i>
-          {#if inject:currentUser.user.manager}Freigabe durch <strong class="text-slate-700">{inject:currentUser.user.manager.name}</strong>{#else}Wird automatisch freigegeben (du bist Führungskraft){/if}
+          {#if inject:currentUser.user.manager}{i18n:t('new.approvalBy')} <strong class="text-slate-700">{inject:currentUser.user.manager.name}</strong>{#else}{i18n:t('new.autoApproved')}{/if}
         </p>
         <p class="flex items-center gap-2 text-sm text-slate-500" data-cats="ONBOARDING OFFBOARDING" hidden>
           <i data-lucide="stamp" class="h-4 w-4 text-amber-500"></i>
-          Freigabe: <strong class="text-slate-700">Abteilungsleitung</strong> → <strong class="text-slate-700">Geschäftsführung</strong>
+          {i18n:t('new.approvalChain')} <strong class="text-slate-700">{i18n:t('new.departmentHead')}</strong> → <strong class="text-slate-700">{i18n:t('new.managingDirector')}</strong>
         </p>
         {#else}
-        <p class="flex items-center gap-2 text-sm text-slate-500"><i data-lucide="map-pin" class="h-4 w-4"></i>Standort: {inject:currentUser.user.location.label}</p>
+        <p class="flex items-center gap-2 text-sm text-slate-500"><i data-lucide="map-pin" class="h-4 w-4"></i>{i18n:t('new.location', inject:currentUser.user.location.label)}</p>
         {/if}
         <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800">
-          <i data-lucide="send" class="h-4 w-4"></i>{#if sr}Zur Freigabe senden{#else}Absenden{/if}
+          <i data-lucide="send" class="h-4 w-4"></i>{#if sr}{i18n:t('new.submit.request')}{#else}{i18n:t('new.submit.incident')}{/if}
         </button>
       </div>
     </form>
@@ -248,31 +248,31 @@
       {#if sr}
       <!-- Process for structured requests -->
       <div data-show-for="STRUCTURED" class="rounded-3xl bg-white ring-1 ring-slate-200 p-6 lg:sticky lg:top-24">
-        <h2 class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="route" class="h-5 w-5 text-indigo-500"></i>So läuft's ab</h2>
+        <h2 class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="route" class="h-5 w-5 text-indigo-500"></i>{i18n:t('new.process')}</h2>
         <ol class="mt-5 space-y-0">
           <li class="relative flex gap-3 pb-5">
             <span class="absolute left-[13px] top-7 bottom-0 w-0.5 bg-slate-200"></span>
             <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-indigo-600 text-xs font-bold text-white">1</span>
-            <div><p class="text-sm font-semibold text-slate-900">Formular ausfüllen</p><p class="text-xs text-slate-500"><span data-cats="ONBOARDING OFFBOARDING" hidden>Wird von HR angestoßen. </span>Optional Screenshot oder Dokument anhängen.</p></div>
+            <div><p class="text-sm font-semibold text-slate-900">{i18n:t('new.process.fill')}</p><p class="text-xs text-slate-500"><span data-cats="ONBOARDING OFFBOARDING" hidden>{i18n:t('new.process.fill.hr')} </span>{i18n:t('new.process.fill.hint')}</p></div>
           </li>
           <li class="relative flex gap-3 pb-5">
             <span class="absolute left-[13px] top-7 bottom-0 w-0.5 bg-slate-200"></span>
             <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-white"><i data-lucide="stamp" class="h-3.5 w-3.5"></i></span>
-            <div data-not-cats="ONBOARDING OFFBOARDING"><p class="text-sm font-semibold text-slate-900">Freigabe durch Vorgesetzte:n</p>
-              <p class="text-xs text-slate-500">{#if inject:currentUser.user.manager}{inject:currentUser.user.manager.name} gibt die Anforderung frei oder lehnt sie mit Begründung ab.{#else}Du bist Führungskraft – die Anforderung wird automatisch freigegeben.{/if}</p></div>
-            <div data-cats="ONBOARDING OFFBOARDING" hidden><p class="text-sm font-semibold text-slate-900">Freigabe in 2 Stufen</p>
-              <p class="text-xs text-slate-500"><strong class="font-semibold text-slate-700">1.</strong> Abteilungsleiter:in (im Formular gewählt)<br>
-                <strong class="font-semibold text-slate-700">2.</strong> Geschäftsführung{#if inject:currentUser.managingDirector} ({inject:currentUser.managingDirector.name}){/if}<br>
-                HR beobachtet das Ticket automatisch.</p></div>
+            <div data-not-cats="ONBOARDING OFFBOARDING"><p class="text-sm font-semibold text-slate-900">{i18n:t('new.process.approval')}</p>
+              <p class="text-xs text-slate-500">{#if inject:currentUser.user.manager}{i18n:t('new.process.approval.manager', inject:currentUser.user.manager.name)}{#else}{i18n:t('new.process.approval.self')}{/if}</p></div>
+            <div data-cats="ONBOARDING OFFBOARDING" hidden><p class="text-sm font-semibold text-slate-900">{i18n:t('new.process.twoStage')}</p>
+              <p class="text-xs text-slate-500"><strong class="font-semibold text-slate-700">1.</strong> {i18n:t('new.process.twoStage.one')}<br>
+                <strong class="font-semibold text-slate-700">2.</strong> {i18n:t('new.managingDirector')}{#if inject:currentUser.managingDirector} ({inject:currentUser.managingDirector.name}){/if}<br>
+                {i18n:t('new.process.twoStage.hr')}</p></div>
           </li>
           <li class="relative flex gap-3 pb-5">
             <span class="absolute left-[13px] top-7 bottom-0 w-0.5 bg-slate-200"></span>
             <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-200 text-slate-600"><i data-lucide="wrench" class="h-3.5 w-3.5"></i></span>
-            <div><p class="text-sm font-semibold text-slate-900">Umsetzung durch die IT</p><p class="text-xs text-slate-500">Rückfragen kommen direkt im Ticket.</p></div>
+            <div><p class="text-sm font-semibold text-slate-900">{i18n:t('new.process.it')}</p><p class="text-xs text-slate-500">{i18n:t('new.process.it.hint')}</p></div>
           </li>
           <li class="relative flex gap-3">
             <span class="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-200 text-slate-600"><i data-lucide="package-check" class="h-3.5 w-3.5"></i></span>
-            <div><p class="text-sm font-semibold text-slate-900">Übergabe</p><p class="text-xs text-slate-500">Hardware wird in der IT abgeholt – inkl. Unterschrift auf der Empfangsbestätigung.</p></div>
+            <div><p class="text-sm font-semibold text-slate-900">{i18n:t('new.process.handover')}</p><p class="text-xs text-slate-500">{i18n:t('new.process.handover.hint')}</p></div>
           </li>
         </ol>
       </div>
@@ -280,12 +280,12 @@
 
       <!-- Smart deflection -->
       <div {#if sr}data-show-for="OTHER" hidden{/if} class="rounded-3xl bg-gradient-to-br from-indigo-50 to-violet-50 ring-1 ring-indigo-100 p-6 lg:sticky lg:top-24">
-        <h2 class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="lightbulb" class="h-5 w-5 text-amber-500"></i>Vielleicht hilft dir das sofort</h2>
-        <p class="mt-1 text-sm text-slate-500">Während du tippst, suchen wir passende Lösungen in der Wissensdatenbank.</p>
+        <h2 class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="lightbulb" class="h-5 w-5 text-amber-500"></i>{i18n:t('new.deflection.title')}</h2>
+        <p class="mt-1 text-sm text-slate-500">{i18n:t('new.deflection.hint')}</p>
         <div id="deflection" class="mt-4">
           <div class="rounded-2xl border border-dashed border-indigo-200 bg-white/60 p-5 text-center text-sm text-slate-500">
             <i data-lucide="text-search" class="mx-auto h-6 w-6 text-indigo-300"></i>
-            <p class="mt-2">Noch keine Vorschläge – beschreib dein Anliegen links.</p>
+            <p class="mt-2">{i18n:t('deflection.empty')}</p>
           </div>
         </div>
       </div>

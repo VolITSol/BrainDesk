@@ -1,5 +1,6 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.I18n;
 import io.quarkus.qute.TemplateData;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
@@ -42,7 +43,7 @@ public class AiSettings {
 
     public String getProviderLabel() {
         if (!isLive()) {
-            return "Demo-Modus (ohne API-Key)";
+            return I18n.t("ai.provider.demo");
         }
         return isAnthropic() ? "Anthropic " + modelName() : "OpenAI " + modelName();
     }

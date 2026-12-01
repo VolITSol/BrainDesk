@@ -1,5 +1,6 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.TicketAttachmentRepository;
 import com.elsta.braindesk.repository.TicketCommentRepository;
@@ -92,11 +93,11 @@ public class ChangeRequestAiService {
         List<ChangeRequestContext.Message> conversation = new ArrayList<>();
         for (TicketComment c : comments.timeline(ticketId, false)) {
             if (c.kind == CommentKind.AI_QUESTION || c.kind == CommentKind.AI_SPEC) {
-                conversation.add(new ChangeRequestContext.Message(ChangeRequestContext.Speaker.AI_AGENT, c.body));
+                conversation.add(new ChangeRequestContext.Message(ChangeRequestContext.Speaker.AI_AGENT, c.getText()));
             } else if (c.kind == CommentKind.COMMENT) {
                 boolean requester = c.author != null && c.author.id.equals(t.creator.id);
                 conversation.add(new ChangeRequestContext.Message(
-                        requester ? ChangeRequestContext.Speaker.REQUESTER : ChangeRequestContext.Speaker.OTHER, c.body));
+                        requester ? ChangeRequestContext.Speaker.REQUESTER : ChangeRequestContext.Speaker.OTHER, c.getText()));
             }
         }
         List<ChangeRequestContext.Image> images = attachments.visionImages(ticketId, 3).stream()
@@ -106,7 +107,7 @@ public class ChangeRequestAiService {
                 .toList();
         return new ChangeRequestContext(t.ticketNumber, t.creator.getFirstName(), t.location.label,
                 t.creator.department, t.description, conversation, images, t.aiClarificationRound,
-                settings.getMaxClarificationRounds());
+                settings.getMaxClarificationRounds(), I18n.lang());
     }
 
     Outcome apply(Long ticketId, ChangeRequestContext ctx, ChangeRequestAssessment r, String fallbackReason) {
@@ -116,8 +117,7 @@ public class ChangeRequestAiService {
         }
         t.aiClarificationRound++;
         if (fallbackReason != null) {
-            TicketComment note = timeline.system(t, "KI-Dienst nicht erreichbar – regelbasierte Analyse verwendet ("
-                    + abbreviate(fallbackReason, 180) + ")");
+            TicketComment note = timeline.system(t, I18n.stored("tl.ai.fallback", abbreviate(fallbackReason, 180)));
             note.internal = true;
         }
 
@@ -127,7 +127,7 @@ public class ChangeRequestAiService {
 
         if (!r.clear() && !questions.isEmpty() && !mustFinish) {
             String body = (r.message() == null || r.message().isBlank()
-                    ? "Danke für deine Nachricht! Damit die IT genau versteht, was du brauchst, habe ich noch kurze Fragen:"
+                    ? I18n.tl(ctx.lang(), "ai.questions.intro")
                     : r.message().trim())
                     + "\n\n"
                     + IntStream.range(0, questions.size())
@@ -139,9 +139,9 @@ public class ChangeRequestAiService {
 
         ChangeRequestAssessment.Spec spec = r.spec() != null ? r.spec()
                 : new ChangeRequestAssessment.Spec(null, t.description, null, null, null);
-        String markdown = spec.toMarkdown();
+        String markdown = spec.toMarkdown(ctx.lang());
         if (r.imageInsights() != null && !r.imageInsights().isBlank()) {
-            markdown += "\n\n### Erkenntnisse aus Skizze / Screenshot\n" + r.imageInsights().trim();
+            markdown += "\n\n### " + I18n.tl(ctx.lang(), "ai.spec.imageInsights") + "\n" + r.imageInsights().trim();
         }
         t.aiStructuredSpec = markdown;
         if (r.title() != null && !r.title().isBlank()) {
@@ -150,11 +150,11 @@ public class ChangeRequestAiService {
         if (t.businessJustification == null && spec.expectedBenefit() != null) {
             t.businessJustification = spec.expectedBenefit();
         }
-        String approverName = t.creator.manager != null ? t.creator.manager.name : "die IT";
+        String approverName = t.creator.manager != null ? t.creator.manager.name : I18n.tl(ctx.lang(), "ai.spec.theIt");
         String message = r.message() == null || r.message().isBlank()
-                ? "Super, jetzt ist alles klar! Ich habe ein strukturiertes Lastenheft erstellt."
+                ? I18n.tl(ctx.lang(), "ai.spec.done")
                 : r.message().trim();
-        timeline.ai(t, CommentKind.AI_SPEC, message + "\n\nDas Lastenheft siehst du rechts. Weitergeleitet an: " + approverName + ".");
+        timeline.ai(t, CommentKind.AI_SPEC, message + "\n\n" + I18n.tl(ctx.lang(), "ai.spec.forwarded", approverName));
         workflow.submitForApproval(t);
         return Outcome.SUBMITTED;
     }

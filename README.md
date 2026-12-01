@@ -106,6 +106,18 @@ Die gesamte App kennt den Benutzer nur über `CurrentUser`. Für Entra ID:
    `MockUserResolver` per `@IfBuildProperty(name="braindesk.auth.mode", stringValue="mock")` deaktivieren.
 3. User-Switcher in `base.html` ausblenden.
 
+## Sprachen (DE · EN · SL · BS)
+Die Oberfläche gibt es auf Deutsch, Englisch, Slowenisch und Bosnisch. Gewählt wird über den Umschalter in der
+Navbar (Cookie `bd_lang`, 1 Jahr), sonst über die Browsersprache (`Accept-Language`, `hr`/`sr` → Bosnisch), sonst Deutsch.
+
+- Texte: `src/main/resources/i18n/messages.properties` (Deutsch = Quelle und Fallback) und `messages_en|sl|bs.properties`.
+  In Templates `{i18n:t('key', arg…)}`, in Java `I18n.t("key", arg…)`, in `app.js` `i18n('key')` (Keys `js.*`).
+- Formular-Katalog (`RequestCatalog`): Labels/Optionen bleiben deutsch im Code und in den gespeicherten Daten;
+  angezeigt wird die Übersetzung über `f.<slug>` (`I18n.text(...)`).
+- Timeline-Einträge des Systems werden als Key + Argumente gespeichert (`I18n.stored`) und für jede:n Leser:in
+  in deren Sprache angezeigt. Ältere Einträge, Kommentare, Ticket-Titel und Wissensartikel bleiben, wie sie geschrieben wurden.
+- Der KI-Assistent antwortet in der Sprache der anfragenden Person.
+
 ## Endpunkte
 | Pfad | Zweck |
 |---|---|

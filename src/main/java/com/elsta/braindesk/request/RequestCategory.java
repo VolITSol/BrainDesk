@@ -1,5 +1,6 @@
 package com.elsta.braindesk.request;
 
+import com.elsta.braindesk.i18n.I18n;
 import io.quarkus.qute.TemplateData;
 
 import java.util.List;
@@ -7,16 +8,14 @@ import java.util.List;
 /** Kind of service request (Anforderungsart) – each one has its own form, see {@link RequestCatalog}. */
 @TemplateData
 public enum RequestCategory {
-    ONBOARDING("Onboarding", "Neue:r Mitarbeiter:in – Zugänge, Hardware & Software", "user-plus", "emerald", true),
-    OFFBOARDING("Offboarding", "Austritt – Zugänge sperren, Hardware zurück", "user-minus", "rose", true),
-    PERMISSION("Neues Recht", "Berechtigung für ERP, Fileserver, SharePoint …", "key-round", "amber", false),
-    HARDWARE("Hardware", "Notebook, Bildschirm, Handy, Headset …", "laptop", "sky", false),
-    SOFTWARE("Software / Lizenz", "Programme, M365-Lizenz, VPN, Teams-Telefonie", "app-window", "violet", false),
-    HOME_OFFICE("Home-Office", "Fallweise oder Home-Office-Paket", "house", "teal", false),
-    OTHER("Sonstiges", "Alles andere – frei beschreiben", "message-square-more", "slate", false);
+    ONBOARDING("user-plus", "emerald", true),
+    OFFBOARDING("user-minus", "rose", true),
+    PERMISSION("key-round", "amber", false),
+    HARDWARE("laptop", "sky", false),
+    SOFTWARE("app-window", "violet", false),
+    HOME_OFFICE("house", "teal", false),
+    OTHER("message-square-more", "slate", false);
 
-    public final String label;
-    public final String description;
     public final String icon;
     /** Tailwind color family used for accents. */
     public final String color;
@@ -26,12 +25,19 @@ public enum RequestCategory {
      */
     public final boolean twoStageApproval;
 
-    RequestCategory(String label, String description, String icon, String color, boolean twoStageApproval) {
-        this.label = label;
-        this.description = description;
+    RequestCategory(String icon, String color, boolean twoStageApproval) {
         this.icon = icon;
         this.color = color;
         this.twoStageApproval = twoStageApproval;
+    }
+
+    /** Translated label (key reqcat.NAME). */
+    public String getLabel() {
+        return I18n.t("reqcat." + name());
+    }
+
+    public String getDescription() {
+        return I18n.t("reqcat." + name() + ".desc");
     }
 
     public String getCode() {

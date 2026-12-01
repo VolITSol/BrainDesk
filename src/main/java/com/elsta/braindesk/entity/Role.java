@@ -1,17 +1,17 @@
 package com.elsta.braindesk.entity;
 
+import com.elsta.braindesk.i18n.I18n;
 import io.quarkus.qute.TemplateData;
 
 @TemplateData
 public enum Role {
-    USER("Mitarbeiter:in"),
-    APPROVER("Führungskraft"),
-    IT_AGENT("IT-Support");
+    USER,
+    APPROVER,
+    IT_AGENT;
 
-    public final String label;
-
-    Role(String label) {
-        this.label = label;
+    /** Translated label (key role.NAME). */
+    public String getLabel() {
+        return I18n.t("role." + name());
     }
 
     /** Constant name, handy for comparisons in templates. */

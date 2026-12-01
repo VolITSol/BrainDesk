@@ -1,5 +1,6 @@
 package com.elsta.braindesk.service;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.TicketAttachmentRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -45,7 +46,7 @@ public class AttachmentService {
                 byte[] data = Files.readAllBytes(upload.uploadedFile());
                 result.add(store(ticket, commentId, uploader, upload.fileName(), upload.contentType(), data, source));
             } catch (IOException e) {
-                throw new WorkflowException("Die Datei „" + upload.fileName() + "“ konnte nicht gelesen werden.");
+                throw new WorkflowException(I18n.t("error.file.unreadable", upload.fileName()));
             }
         }
         return result;
@@ -54,11 +55,11 @@ public class AttachmentService {
     public TicketAttachment store(Ticket ticket, Long commentId, AppUser uploader, String filename,
                                   String declaredType, byte[] data, AttachmentSource source) {
         if (data.length > maxSize) {
-            throw new WorkflowException("Die Datei „%s“ ist zu groß (max. %d MB).".formatted(filename, maxSize / 1024 / 1024));
+            throw new WorkflowException(I18n.t("error.file.tooLarge", filename, maxSize / 1024 / 1024));
         }
         String contentType = detectType(data, declaredType);
         if (!ALLOWED.containsKey(contentType)) {
-            throw new WorkflowException("Dateityp von „" + filename + "“ wird nicht unterstützt. Erlaubt: Bilder (PNG, JPG, WEBP, GIF), PDF, TXT.");
+            throw new WorkflowException(I18n.t("error.file.type", filename));
         }
         TicketAttachment a = new TicketAttachment();
         a.ticket = ticket;

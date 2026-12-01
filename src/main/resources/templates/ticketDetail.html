@@ -4,7 +4,7 @@
 {#content}
 {#let t=v.ticket}
 <div class="mx-auto max-w-7xl px-4 sm:px-6 py-8">
-  <a href="{#if v.canApprove}/approvals{#else}/tickets{/if}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>Zurück</a>
+  <a href="{#if v.canApprove}/approvals{#else}/tickets{/if}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('detail.back')}</a>
 
   <!-- Header -->
   <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
@@ -13,7 +13,7 @@
       <div class="min-w-0">
         <p class="text-sm text-slate-500 flex flex-wrap items-center gap-2">
           <span class="font-mono font-semibold text-slate-700">{t.ticketNumber}</span><span>·</span><span>{t.type.label}{#if t.requestCategory} · {t.requestCategory.label}{/if}</span>
-          {#if t.highPriority}<span class="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700">Dringend</span>{/if}
+          {#if t.highPriority}<span class="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700">{i18n:t('detail.urgent')}</span>{/if}
         </p>
         <h1 class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{t.title}</h1>
       </div>
@@ -27,8 +27,8 @@
   <div class="mt-6 flex items-start gap-4 rounded-2xl bg-violet-50 ring-1 ring-violet-200 p-5">
     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ai-gradient text-white"><i data-lucide="message-circle-question" class="h-5 w-5"></i></span>
     <div>
-      <p class="font-semibold text-violet-900">Der KI-Assistent hat noch Fragen an dich</p>
-      <p class="text-sm text-violet-800/80">Beantworte sie einfach unten im Antwortfeld – danach geht deine Idee automatisch zur Freigabe.</p>
+      <p class="font-semibold text-violet-900">{i18n:t('detail.aiQuestions.title')}</p>
+      <p class="text-sm text-violet-800/80">{i18n:t('detail.aiQuestions.text')}</p>
     </div>
   </div>
   {/if}
@@ -40,22 +40,22 @@
       <div class="flex items-center gap-3">
         <i data-lucide="stamp" class="h-6 w-6 text-amber-600"></i>
         <div>
-          <p class="font-semibold text-slate-900">Deine Freigabe wird benötigt
-            {#if v.multiStage && v.currentApproval}<span class="ml-1 rounded-full bg-amber-200/70 px-2 py-0.5 text-xs font-semibold text-amber-900">Stufe {v.currentApproval.stage} von {v.approvals.size} · {v.currentApproval.label}</span>{/if}
+          <p class="font-semibold text-slate-900">{i18n:t('detail.approval.needed')}
+            {#if v.multiStage && v.currentApproval}<span class="ml-1 rounded-full bg-amber-200/70 px-2 py-0.5 text-xs font-semibold text-amber-900">{i18n:t('detail.approval.stageOf', v.currentApproval.stage, v.approvals.size, v.currentApproval.labelText)}</span>{/if}
           </p>
-          <p class="text-sm text-slate-600">Angefragt von {t.creator.name} ({t.location.label}) · {t.createdAt.ago}</p>
+          <p class="text-sm text-slate-600">{i18n:t('detail.approval.requestedBy', t.creator.name, t.location.label, t.createdAt.ago)}</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
         <form method="post" action="/approvals/{t.id}/approve">
-          <button class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"><i data-lucide="check" class="h-4 w-4"></i>Freigeben</button>
+          <button class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"><i data-lucide="check" class="h-4 w-4"></i>{i18n:t('action.APPROVE')}</button>
         </form>
         <details class="relative">
-          <summary class="list-none cursor-pointer inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"><i data-lucide="x" class="h-4 w-4"></i>Ablehnen</summary>
+          <summary class="list-none cursor-pointer inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"><i data-lucide="x" class="h-4 w-4"></i>{i18n:t('action.REJECT')}</summary>
           <form method="post" action="/approvals/{t.id}/reject" class="absolute right-0 z-10 mt-2 w-80 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-200">
-            <label class="text-sm font-semibold text-slate-900" for="reason-detail">Begründung (Pflicht)</label>
-            <textarea id="reason-detail" name="reason" required rows="3" class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" placeholder="Warum lehnst du ab?"></textarea>
-            <button class="mt-2 w-full rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Ablehnung senden</button>
+            <label class="text-sm font-semibold text-slate-900" for="reason-detail">{i18n:t('detail.reject.reasonLabel')}</label>
+            <textarea id="reason-detail" name="reason" required rows="3" class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" placeholder="{i18n:t('detail.reject.reasonPlaceholder')}"></textarea>
+            <button class="mt-2 w-full rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">{i18n:t('detail.reject.submit')}</button>
           </form>
         </details>
       </div>
@@ -75,12 +75,12 @@
             <p class="font-semibold text-slate-900">{t.creator.name}</p>
             <p class="text-xs text-slate-500">{t.creator.jobTitle ?: t.creator.role.label} · {t.location.label} · <span title="{t.createdAt.fmt}">{t.createdAt.ago}</span></p>
           </div>
-          <span class="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Ursprüngliche Anfrage</span>
+          <span class="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{i18n:t('detail.originalRequest')}</span>
         </div>
         {#if t.hasRequestForm}
         <div class="mt-5 flex items-center gap-2">
           <span class="inline-flex items-center gap-2 rounded-full bg-{t.requestCategory.color}-50 px-3 py-1 text-sm font-semibold text-{t.requestCategory.color}-700 ring-1 ring-{t.requestCategory.color}-200">
-            <i data-lucide="{t.requestCategory.icon}" class="h-4 w-4"></i>Anforderung: {t.requestCategory.label}
+            <i data-lucide="{t.requestCategory.icon}" class="h-4 w-4"></i>{i18n:t('detail.requestCategory', t.requestCategory.label)}
           </span>
         </div>
         <div class="mt-4 space-y-4">
@@ -105,7 +105,7 @@
         {/if}
         {#if t.businessJustification && !t.changeRequest && !t.hasRequestForm}
         <div class="mt-4 rounded-2xl bg-slate-50 p-4">
-          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Begründung / Nutzen</p>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{i18n:t('detail.justification')}</p>
           <p class="mt-1 text-sm text-slate-700 whitespace-pre-line">{t.businessJustification}</p>
         </div>
         {/if}
@@ -128,10 +128,10 @@
             <i data-lucide="{#if c.newStatus}{c.newStatus.icon}{#else}info{/if}" class="h-4 w-4"></i>
           </span>
           <p class="text-sm text-slate-500">
-            {c.body}
+            {c.text}
             {#if c.newStatus}<span class="ml-1 inline-flex items-center rounded-full bg-{c.newStatus.color}-50 px-2 py-0.5 text-xs font-medium text-{c.newStatus.color}-700">{c.newStatus.label}</span>{/if}
             <span class="ml-1 text-xs text-slate-400" title="{c.createdAt.fmt}">· {c.createdAt.ago}</span>
-            {#if c.internal}<span class="ml-1 text-xs font-semibold text-amber-600">· intern</span>{/if}
+            {#if c.internal}<span class="ml-1 text-xs font-semibold text-amber-600">· {i18n:t('detail.internal')}</span>{/if}
           </p>
         </li>
         {#else if c.ai}
@@ -139,11 +139,11 @@
           <span class="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full ai-gradient text-white shadow-md shadow-violet-500/30"><i data-lucide="sparkles" class="h-5 w-5"></i></span>
           <div class="flex-1 rounded-3xl rounded-tl-md bg-gradient-to-br from-violet-50 to-indigo-50 ring-1 ring-violet-200 p-5">
             <p class="flex items-center gap-2 text-sm">
-              <span class="font-semibold text-violet-900">BrainDesk KI-Assistent</span>
-              <span class="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-600">{#if c.aiQuestion}Rückfrage{#else}Lastenheft erstellt{/if}</span>
+              <span class="font-semibold text-violet-900">{i18n:t('detail.aiAssistant')}</span>
+              <span class="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-600">{#if c.aiQuestion}{i18n:t('detail.ai.question')}{#else}{i18n:t('detail.ai.specCreated')}{/if}</span>
               <span class="ml-auto text-xs text-violet-700/60" title="{c.createdAt.fmt}">{c.createdAt.ago}</span>
             </p>
-            <p class="mt-2 whitespace-pre-line text-slate-800 leading-relaxed">{c.body}</p>
+            <p class="mt-2 whitespace-pre-line text-slate-800 leading-relaxed">{c.text}</p>
           </div>
         </li>
         {#else}
@@ -153,10 +153,10 @@
             <p class="flex flex-wrap items-center gap-2 text-sm">
               <span class="font-semibold text-slate-900">{c.authorName}</span>
               {#if c.roleLabel}<span class="rounded-full bg-{c.tone}-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-{c.tone}-700">{c.roleLabel}</span>{/if}
-              {#if c.internal}<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700"><i data-lucide="lock" class="h-3 w-3"></i>Interne Notiz</span>{/if}
+              {#if c.internal}<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700"><i data-lucide="lock" class="h-3 w-3"></i>{i18n:t('detail.internalNote')}</span>{/if}
               <span class="ml-auto text-xs text-slate-400" title="{c.createdAt.fmt}">{c.createdAt.ago}</span>
             </p>
-            <p class="mt-2 whitespace-pre-line text-slate-700 leading-relaxed">{c.body}</p>
+            <p class="mt-2 whitespace-pre-line text-slate-700 leading-relaxed">{c.text}</p>
             {#if !e.attachments.isEmpty}
             <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
               {#for a in e.attachments}
@@ -176,13 +176,13 @@
       <form class="rounded-3xl bg-white ring-1 ring-slate-200 p-5 {#if v.awaitingRequester && v.isCreator}ring-2 ring-violet-400{/if}"
             hx-post="/tickets/{t.id}/comments" hx-encoding="multipart/form-data" hx-indicator="#reply-indicator" hx-disabled-elt="find button[type=submit]">
         <label for="reply" class="text-sm font-semibold text-slate-900">
-          {#if v.awaitingRequester && v.isCreator}Deine Antwort an den KI-Assistenten{#else}Nachricht schreiben{/if}
+          {#if v.awaitingRequester && v.isCreator}{i18n:t('detail.reply.labelAi')}{#else}{i18n:t('detail.reply.label')}{/if}
         </label>
         <textarea id="reply" name="body" rows="3" data-autosize
-                  placeholder="{#if v.awaitingRequester && v.isCreator}Antworte einfach in eigenen Worten …{#else}Rückfrage, Info oder Update …{/if}"
+                  placeholder="{#if v.awaitingRequester && v.isCreator}{i18n:t('detail.reply.placeholderAi')}{#else}{i18n:t('detail.reply.placeholder')}{/if}"
                   class="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         <div data-dropzone class="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 hover:border-indigo-300">
-          <i data-lucide="paperclip" class="h-4 w-4"></i>Datei anhängen (oder Screenshot mit Strg+V einfügen)
+          <i data-lucide="paperclip" class="h-4 w-4"></i>{i18n:t('detail.reply.attach')}
           <input type="file" name="files" multiple accept="image/*,application/pdf,text/plain" class="sr-only">
         </div>
         <div data-preview class="mt-3 flex flex-wrap gap-3"></div>
@@ -190,15 +190,15 @@
           {#if v.canInternal}
           <label class="inline-flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
             <input type="checkbox" name="internal" class="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
-            <i data-lucide="lock" class="h-4 w-4 text-amber-500"></i>Interne Notiz (nur IT sichtbar)
+            <i data-lucide="lock" class="h-4 w-4 text-amber-500"></i>{i18n:t('detail.reply.internal')}
           </label>
           {#else}<span></span>{/if}
           <div class="flex items-center gap-3">
             <span id="reply-indicator" class="htmx-indicator inline-flex items-center gap-2 text-sm text-violet-700">
-              <i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>{#if v.awaitingRequester && v.isCreator}KI-Assistent wertet deine Antwort aus …{#else}Wird gesendet …{/if}
+              <i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>{#if v.awaitingRequester && v.isCreator}{i18n:t('detail.reply.sendingAi')}{#else}{i18n:t('detail.reply.sending')}{/if}
             </span>
             <button type="submit" class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 {#if v.awaitingRequester && v.isCreator}ai-gradient{#else}bg-slate-900 hover:bg-slate-800{/if}">
-              <i data-lucide="send" class="h-4 w-4"></i>Senden
+              <i data-lucide="send" class="h-4 w-4"></i>{i18n:t('detail.reply.send')}
             </button>
           </div>
         </div>
@@ -209,7 +209,7 @@
     <!-- RIGHT: info box -->
     <aside class="space-y-5 lg:sticky lg:top-24 self-start">
       <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Fortschritt</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{i18n:t('detail.progress')}</h2>
         <ol class="mt-4 space-y-0">
           {#for s in v.steps}
           <li class="relative flex gap-3 pb-5 last:pb-0">
@@ -230,21 +230,21 @@
       </div>
 
       <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Details</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{i18n:t('detail.details')}</h2>
         <dl class="mt-4 space-y-3 text-sm">
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Erstellt von</dt><dd class="font-medium text-slate-900 text-right">{t.creator.name}</dd></div>
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Standort</dt><dd class="font-medium text-slate-900 flex items-center gap-1"><i data-lucide="map-pin" class="h-3.5 w-3.5 text-slate-400"></i>{t.location.label}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.createdBy')}</dt><dd class="font-medium text-slate-900 text-right">{t.creator.name}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.location')}</dt><dd class="font-medium text-slate-900 flex items-center gap-1"><i data-lucide="map-pin" class="h-3.5 w-3.5 text-slate-400"></i>{t.location.label}</dd></div>
           {#if t.type.requiresApproval && v.approvals.isEmpty}
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Genehmiger</dt><dd class="font-medium text-slate-900 text-right">{#if t.approver}{t.approver.name}{#else}<span class="text-slate-400">{#if t.status.code == 'DRAFT_AI_REVIEW'}nach KI-Klärung{#else}automatisch{/if}</span>{/if}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.approver')}</dt><dd class="font-medium text-slate-900 text-right">{#if t.approver}{t.approver.name}{#else}<span class="text-slate-400">{#if t.status.code == 'DRAFT_AI_REVIEW'}{i18n:t('detail.approver.afterAi')}{#else}{i18n:t('detail.approver.automatic')}{/if}</span>{/if}</dd></div>
           {/if}
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Bearbeiter</dt><dd class="font-medium text-slate-900 text-right">{#if t.assignee}{t.assignee.name}{#else}<span class="text-slate-400">noch offen</span>{/if}</dd></div>
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Dringlichkeit</dt><dd class="font-medium {#if t.highPriority}text-rose-600{#else}text-slate-900{/if}">{t.priority.label}</dd></div>
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Erstellt</dt><dd class="text-slate-700">{t.createdAt.fmt}</dd></div>
-          <div class="flex justify-between gap-4"><dt class="text-slate-500">Aktualisiert</dt><dd class="text-slate-700">{t.updatedAt.fmt}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.assignee')}</dt><dd class="font-medium text-slate-900 text-right">{#if t.assignee}{t.assignee.name}{#else}<span class="text-slate-400">{i18n:t('detail.assignee.none')}</span>{/if}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.priority')}</dt><dd class="font-medium {#if t.highPriority}text-rose-600{#else}text-slate-900{/if}">{t.priority.label}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.created')}</dt><dd class="text-slate-700">{t.createdAt.fmt}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">{i18n:t('detail.updated')}</dt><dd class="text-slate-700">{t.updatedAt.fmt}</dd></div>
         </dl>
         {#if t.rejectionReason}
         <div class="mt-4 rounded-2xl bg-rose-50 p-4 text-sm">
-          <p class="font-semibold text-rose-800">Ablehnungsgrund</p>
+          <p class="font-semibold text-rose-800">{i18n:t('detail.rejectionReason')}</p>
           <p class="mt-1 text-rose-700 whitespace-pre-line">{t.rejectionReason}</p>
         </div>
         {/if}
@@ -253,7 +253,7 @@
       {#if !v.approvals.isEmpty}
       <!-- Approval chain -->
       <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{#if v.multiStage}Freigabe in {v.approvals.size} Stufen{#else}Freigabe{/if}</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{#if v.multiStage}{i18n:t('detail.approvalChain.multi', v.approvals.size)}{#else}{i18n:t('detail.approvalChain.single')}{/if}</h2>
         <ol class="mt-4 space-y-3">
           {#for a in v.approvals}
           <li class="flex items-start gap-3">
@@ -261,7 +261,7 @@
               <i data-lucide="{a.decision.icon}" class="h-4 w-4"></i>
             </span>
             <div class="min-w-0 flex-1">
-              <p class="text-xs text-slate-500">{#if v.multiStage}Stufe {a.stage} · {/if}{a.label}</p>
+              <p class="text-xs text-slate-500">{#if v.multiStage}{i18n:t('detail.approvalChain.stage', a.stage)} · {/if}{a.labelText}</p>
               <p class="text-sm font-semibold text-slate-900">{a.approver.name}</p>
               <p class="text-xs text-{a.decision.color}-700">{a.decision.label}{#if a.decidedAt} · {a.decidedAt.fmt}{/if}</p>
             </div>
@@ -273,9 +273,9 @@
 
       <!-- Watchers -->
       <div class="rounded-3xl bg-white ring-1 ring-slate-200 p-6">
-        <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500"><i data-lucide="eye" class="h-4 w-4"></i>Beobachter:innen</h2>
+        <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500"><i data-lucide="eye" class="h-4 w-4"></i>{i18n:t('detail.watchers')}</h2>
         {#if v.watchers.isEmpty}
-        <p class="mt-3 text-sm text-slate-400">Noch niemand.</p>
+        <p class="mt-3 text-sm text-slate-400">{i18n:t('detail.watchers.none')}</p>
         {#else}
         <ul class="mt-3 space-y-2">
           {#for w in v.watchers}
@@ -287,7 +287,7 @@
             </span>
             {#if v.canManageWatchers || w.id == inject:currentUser.user.id}
             <form method="post" action="/tickets/{t.id}/watchers/{w.id}/remove">
-              <button class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="{#if w.id == inject:currentUser.user.id}Nicht mehr beobachten{#else}Entfernen{/if}"><i data-lucide="x" class="h-4 w-4"></i></button>
+              <button class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="{#if w.id == inject:currentUser.user.id}{i18n:t('detail.watchers.unwatch')}{#else}{i18n:t('detail.watchers.remove')}{/if}"><i data-lucide="x" class="h-4 w-4"></i></button>
             </form>
             {/if}
           </li>
@@ -297,26 +297,26 @@
         {#if v.canManageWatchers && !v.watcherCandidates.isEmpty}
         <form method="post" action="/tickets/{t.id}/watchers" class="mt-4 space-y-2">
           {#include userPicker users=v.watcherCandidates /}
-          <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200"><i data-lucide="user-plus" class="h-4 w-4"></i>Hinzufügen</button>
+          <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200"><i data-lucide="user-plus" class="h-4 w-4"></i>{i18n:t('detail.watchers.add')}</button>
         </form>
         {/if}
       </div>
 
       {#if v.isIt}
       <div class="rounded-3xl bg-slate-900 p-6 text-white">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-white/60 flex items-center gap-2"><i data-lucide="wrench" class="h-4 w-4"></i>IT-Aktionen</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-white/60 flex items-center gap-2"><i data-lucide="wrench" class="h-4 w-4"></i>{i18n:t('detail.itActions')}</h2>
         <div class="mt-4 flex flex-col gap-2">
           {#for a in v.actions}
           <form method="post" action="/tickets/{t.id}/actions/{a.code}">
             <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold {#if a_isFirst}bg-white text-slate-900 hover:bg-slate-100{#else}bg-white/10 ring-1 ring-white/20 hover:bg-white/20{/if}">{a.label}</button>
           </form>
           {#else}
-          <p class="text-sm text-white/60">{#if t.status.code == 'PENDING_APPROVAL'}Wartet noch auf die Freigabe.{#else if t.status.code == 'DRAFT_AI_REVIEW'}KI-Assistent klärt noch Details mit {t.creator.firstName}.{#else}Keine Aktionen verfügbar.{/if}</p>
+          <p class="text-sm text-white/60">{#if t.status.code == 'PENDING_APPROVAL'}{i18n:t('detail.itActions.waitingApproval')}{#else if t.status.code == 'DRAFT_AI_REVIEW'}{i18n:t('detail.itActions.aiClarifying', t.creator.firstName)}{#else}{i18n:t('detail.itActions.none')}{/if}</p>
           {/for}
           <form method="post" action="/tickets/{t.id}/priority" class="mt-2">
             <input type="hidden" name="priority" value="{#if t.highPriority}NORMAL{#else}HIGH{/if}">
             <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white/70 hover:text-white hover:bg-white/10">
-              <i data-lucide="flame" class="h-3.5 w-3.5"></i>{#if t.highPriority}Dringlichkeit auf „Normal“{#else}Als dringend markieren{/if}
+              <i data-lucide="flame" class="h-3.5 w-3.5"></i>{#if t.highPriority}{i18n:t('detail.priority.toNormal')}{#else}{i18n:t('detail.priority.markUrgent')}{/if}
             </button>
           </form>
         </div>
@@ -328,14 +328,14 @@
           <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200"><i data-lucide="rotate-ccw" class="h-4 w-4"></i>{a.label}</button>
         </form>
         {/for}
-        <p class="mt-2 text-xs text-slate-500 text-center">Problem doch nicht gelöst? Öffne das Ticket wieder.</p>
+        <p class="mt-2 text-xs text-slate-500 text-center">{i18n:t('detail.reopenHint')}</p>
       </div>
       {/if}
 
       {#if t.changeRequest}
       <div class="rounded-3xl bg-white ring-1 ring-violet-200 overflow-hidden">
         <div class="ai-gradient px-6 py-4 text-white flex items-center justify-between">
-          <h2 class="font-bold flex items-center gap-2"><i data-lucide="notebook-pen" class="h-5 w-5"></i>KI-Lastenheft</h2>
+          <h2 class="font-bold flex items-center gap-2"><i data-lucide="notebook-pen" class="h-5 w-5"></i>{i18n:t('detail.spec.title')}</h2>
           <span class="text-[10px] font-semibold uppercase tracking-wide text-white/70">{v.aiEngine}</span>
         </div>
         <div class="p-6">
@@ -344,8 +344,8 @@
           {#else}
           <div class="text-center py-4">
             <i data-lucide="hourglass" class="mx-auto h-8 w-8 text-violet-300 ai-pulse"></i>
-            <p class="mt-3 text-sm text-slate-500">Wird erstellt, sobald alle Rückfragen geklärt sind.</p>
-            <p class="mt-1 text-xs text-slate-400">Klärungsrunde {t.aiClarificationRound} von {inject:aiSettings.maxClarificationRounds}</p>
+            <p class="mt-3 text-sm text-slate-500">{i18n:t('detail.spec.pending')}</p>
+            <p class="mt-1 text-xs text-slate-400">{i18n:t('detail.spec.round', t.aiClarificationRound, inject:aiSettings.maxClarificationRounds)}</p>
           </div>
           {/if}
         </div>

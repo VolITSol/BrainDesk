@@ -1,5 +1,6 @@
 package com.elsta.braindesk.service;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.AppUserRepository;
 import com.elsta.braindesk.repository.TicketApprovalRepository;
@@ -64,7 +65,7 @@ public class TicketService {
     public Ticket get(Long id) {
         Ticket t = tickets.findById(id);
         if (t == null) {
-            throw new NotFoundException("Ticket nicht gefunden");
+            throw new NotFoundException(I18n.t("error.ticket.notFound"));
         }
         return t;
     }
@@ -73,7 +74,7 @@ public class TicketService {
     @Transactional
     public Ticket create(NewTicket input, AppUser creator, List<FileUpload> files) {
         if (input.type() == TicketType.CHANGE_REQUEST) {
-            throw new IllegalArgumentException("Change Requests werden über den KI-Assistenten erstellt");
+            throw new IllegalArgumentException(I18n.t("error.ticket.crViaAi"));
         }
         boolean serviceRequest = input.type() == TicketType.SERVICE_REQUEST;
         RequestCategory category = serviceRequest
@@ -90,10 +91,10 @@ public class TicketService {
             t.businessJustification = blankToNull(form.justification());
             t.requestData = form.json();
         } else {
-            require(input.title(), "Bitte gib einen kurzen Titel ein.");
-            require(input.description(), "Bitte beschreibe kurz dein Anliegen.");
+            require(input.title(), I18n.t("error.ticket.titleMissing"));
+            require(input.description(), I18n.t("error.ticket.descriptionMissing"));
             if (serviceRequest) {
-                require(input.businessJustification(), "Bitte beschreibe kurz, wofür du das brauchst – das hilft deiner Führungskraft bei der Freigabe.");
+                require(input.businessJustification(), I18n.t("error.ticket.justificationMissing"));
             }
             t.title = trim(input.title(), 200);
             t.description = input.description().trim();
@@ -116,7 +117,7 @@ public class TicketService {
     @Transactional
     public Ticket createChangeRequest(String text, AppUser creator, List<FileUpload> files, FileUpload sketch,
                                       List<Long> watcherIds) {
-        require(text, "Bitte beschreibe in ein paar Sätzen, was dich stört oder was du dir wünschst.");
+        require(text, I18n.t("error.idea.textMissing"));
         Ticket t = newTicket(TicketType.CHANGE_REQUEST, creator);
         t.title = provisionalTitle(text);
         t.description = text.trim();
@@ -139,14 +140,14 @@ public class TicketService {
     public boolean addComment(Long ticketId, AppUser author, String body, boolean internal, List<FileUpload> files) {
         Ticket t = get(ticketId);
         if (!policy.canComment(t, author)) {
-            throw new ForbiddenException("Du darfst dieses Ticket nicht kommentieren.");
+            throw new ForbiddenException(I18n.t("error.comment.forbidden"));
         }
         boolean hasFiles = files != null && files.stream().anyMatch(f -> f != null && f.size() > 0);
         if ((body == null || body.isBlank()) && !hasFiles) {
-            throw new WorkflowException("Bitte schreibe eine Nachricht oder hänge eine Datei an.");
+            throw new WorkflowException(I18n.t("error.comment.empty"));
         }
         boolean isInternal = internal && policy.canSeeInternalNotes(author);
-        String text = body == null || body.isBlank() ? "(Datei angehängt)" : body.trim();
+        String text = body == null || body.isBlank() ? I18n.stored("tl.fileAttached") : body.trim();
         TicketComment c = timeline.comment(t, author, text, isInternal);
         attachments.storeAll(t, c.id, author, files, AttachmentSource.UPLOAD);
         t.updatedAt = java.time.LocalDateTime.now();
@@ -178,13 +179,13 @@ public class TicketService {
             t.approver = next.approver;
             t.updatedAt = now;
             timeline.statusChange(t, approver, TicketStatus.PENDING_APPROVAL, TicketStatus.PENDING_APPROVAL,
-                    approver.name + " hat freigegeben (Stufe " + current.stage + " · " + current.label
-                            + ") – weiter an " + next.approver.name + " (" + next.label + ")");
+                    I18n.stored("tl.approved.next", approver.name, current.stage, "~" + current.label,
+                            next.approver.name, "~" + next.label));
         } else {
             workflow.transition(t, WorkflowAction.APPROVE, approver,
-                    approver.name + " hat freigegeben" + (current != null && current.stage > 1
-                            ? " (Stufe " + current.stage + " · " + current.label + ")" : "")
-                            + " – das Ticket ist jetzt bei der IT");
+                    current != null && current.stage > 1
+                            ? I18n.stored("tl.approved.finalStage", approver.name, current.stage, "~" + current.label)
+                            : I18n.stored("tl.approved.final", approver.name));
         }
         if (note != null && !note.isBlank()) {
             timeline.comment(t, approver, note.trim(), false);
@@ -194,11 +195,12 @@ public class TicketService {
 
     @Transactional
     public Ticket reject(Long ticketId, AppUser approver, String reason) {
-        require(reason, "Bitte gib eine Begründung für die Ablehnung an.");
+        require(reason, I18n.t("error.reject.reasonMissing"));
         Ticket t = get(ticketId);
         TicketApproval current = approvals.current(t).orElse(null);
-        workflow.transition(t, WorkflowAction.REJECT, approver, approver.name + " hat abgelehnt"
-                + (current != null && approvals.countFor(t) > 1 ? " (Stufe " + current.stage + " · " + current.label + ")" : ""));
+        workflow.transition(t, WorkflowAction.REJECT, approver, current != null && approvals.countFor(t) > 1
+                ? I18n.stored("tl.rejected.stage", approver.name, current.stage, "~" + current.label)
+                : I18n.stored("tl.rejected", approver.name));
         if (current != null) {
             current.decision = ApprovalDecision.REJECTED;
             current.decidedAt = LocalDateTime.now();
@@ -208,7 +210,7 @@ public class TicketService {
                 .filter(a -> a.decision == ApprovalDecision.WAITING)
                 .forEach(a -> a.decision = ApprovalDecision.CANCELLED);
         t.rejectionReason = reason.trim();
-        timeline.comment(t, approver, "Begründung der Ablehnung: " + reason.trim(), false);
+        timeline.comment(t, approver, I18n.stored("tl.rejectReason", reason.trim()), false);
         return t;
     }
 
@@ -218,14 +220,14 @@ public class TicketService {
         Ticket t = get(ticketId);
         if (action.allowedBy.contains(WorkflowAction.Capacity.SYSTEM)
                 || action == WorkflowAction.APPROVE || action == WorkflowAction.REJECT) {
-            throw new WorkflowException("Diese Aktion ist hier nicht erlaubt.");
+            throw new WorkflowException(I18n.t("error.action.notHere"));
         }
         String text = switch (action) {
-            case START_WORK -> actor.name + " hat das Ticket übernommen";
-            case RESOLVE -> actor.name + " hat das Ticket als gelöst markiert";
-            case BACK_TO_QUEUE -> actor.name + " hat das Ticket zurück in die Warteschlange gelegt";
-            case REOPEN -> actor.name + " hat das Ticket wieder geöffnet";
-            default -> action.label;
+            case START_WORK -> I18n.stored("tl.startWork", actor.name);
+            case RESOLVE -> I18n.stored("tl.resolve", actor.name);
+            case BACK_TO_QUEUE -> I18n.stored("tl.backToQueue", actor.name);
+            case REOPEN -> I18n.stored("tl.reopen", actor.name);
+            default -> I18n.stored("action." + action.name());
         };
         workflow.transition(t, action, actor, text);
         if (action == WorkflowAction.START_WORK) {
@@ -245,7 +247,7 @@ public class TicketService {
         }
         if (t.priority != priority) {
             t.priority = priority;
-            timeline.system(t, actor.name + " hat die Dringlichkeit auf „" + priority.label + "“ gesetzt");
+            timeline.system(t, I18n.stored("tl.priority", actor.name, "@priority." + priority.name()));
         }
         return t;
     }
@@ -256,10 +258,10 @@ public class TicketService {
     public Ticket addWatchers(Long ticketId, AppUser actor, List<Long> userIds) {
         Ticket t = get(ticketId);
         if (!policy.canManageWatchers(t, actor)) {
-            throw new ForbiddenException("Du darfst bei diesem Ticket keine Beobachter:innen hinzufügen.");
+            throw new ForbiddenException(I18n.t("error.watchers.forbidden"));
         }
         if (userIds == null || userIds.isEmpty()) {
-            throw new WorkflowException("Bitte wähle mindestens eine Person aus.");
+            throw new WorkflowException(I18n.t("error.watchers.empty"));
         }
         List<AppUser> added = addWatchersInternal(t, actor, userIds);
         if (!added.isEmpty()) {
@@ -273,13 +275,13 @@ public class TicketService {
         Ticket t = get(ticketId);
         boolean self = Objects.equals(actor.id, userId);
         if (!self && !policy.canManageWatchers(t, actor)) {
-            throw new ForbiddenException("Du darfst diese Beobachter:in nicht entfernen.");
+            throw new ForbiddenException(I18n.t("error.watchers.removeForbidden"));
         }
         AppUser user = users.findById(userId);
         if (user != null && watchers.remove(t, user) > 0) {
             timeline.system(t, self
-                    ? user.name + " beobachtet das Ticket nicht mehr"
-                    : actor.name + " hat " + user.name + " als Beobachter:in entfernt");
+                    ? I18n.stored("tl.watcher.left", user.name)
+                    : I18n.stored("tl.watcher.removed", actor.name, user.name));
         }
         return t;
     }
@@ -305,8 +307,8 @@ public class TicketService {
         if (!added.isEmpty()) {
             String names = String.join(", ", added.stream().map(u -> u.name).toList());
             timeline.system(t, (Objects.equals(actor.id, added.get(0).id) && added.size() == 1)
-                    ? names + " beobachtet jetzt das Ticket"
-                    : actor.name + " hat " + names + " als Beobachter:in hinzugefügt");
+                    ? I18n.stored("tl.watcher.joined", names)
+                    : I18n.stored("tl.watcher.added", actor.name, names));
         }
         return added;
     }

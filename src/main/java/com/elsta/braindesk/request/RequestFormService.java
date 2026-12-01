@@ -1,5 +1,7 @@
 package com.elsta.braindesk.request;
 
+import com.elsta.braindesk.i18n.Lang;
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.AppUser;
 import com.elsta.braindesk.entity.Role;
 import com.elsta.braindesk.repository.AppUserRepository;
@@ -24,6 +26,7 @@ public class RequestFormService {
 
     private static final int MAX_VALUE = 2000;
     private static final DateTimeFormatter DE_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter EN_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Inject
     ObjectMapper mapper;
@@ -58,7 +61,7 @@ public class RequestFormService {
             if (value != null && f.kind == Kind.APPROVER) {
                 AppUser u = users.findById((Long) value);
                 if (u == null || !u.active || u.role != Role.APPROVER) {
-                    throw new WorkflowException("Bitte wähle bei „" + f.label + "“ eine Führungskraft aus der Liste.");
+                    throw new WorkflowException(I18n.t("error.form.approver", I18n.text(f.label)));
                 }
             }
             if (value != null) {
@@ -71,8 +74,8 @@ public class RequestFormService {
                 clean.remove(f.key);
             } else if (f.required && !clean.containsKey(f.key)) {
                 throw new WorkflowException(f.kind == Kind.CHECKBOXES
-                        ? "Bitte wähle bei „" + f.label + "“ mindestens einen Eintrag aus."
-                        : "Bitte fülle das Feld „" + f.label + "“ aus.");
+                        ? I18n.t("error.form.pickOne", I18n.text(f.label))
+                        : I18n.t("error.form.required", I18n.text(f.label)));
             }
         }
         checkAtLeastOne(category, clean);
@@ -100,11 +103,11 @@ public class RequestFormService {
             for (FormField f : s.fields()) {
                 String v = display(f, data.get(f.key));
                 if (!v.isEmpty()) {
-                    entries.add(new Entry(f.label, v, f.wide || f.kind == Kind.CHECKBOX));
+                    entries.add(new Entry(I18n.text(f.label), v, f.wide || f.kind == Kind.CHECKBOX));
                 }
             }
             if (!entries.isEmpty()) {
-                result.add(new Section(s.title(), s.icon(), entries));
+                result.add(new Section(I18n.text(s.title()), s.icon(), entries));
             }
         }
         return result;
@@ -119,7 +122,7 @@ public class RequestFormService {
         try {
             return mapper.readValue(json, new TypeReference<LinkedHashMap<String, Object>>() { });
         } catch (JsonProcessingException e) {
-            throw new WorkflowException("Das Formular konnte nicht gelesen werden – bitte lade die Seite neu.");
+            throw new WorkflowException(I18n.t("error.form.unreadable"));
         }
     }
 
@@ -147,7 +150,7 @@ public class RequestFormService {
                 try {
                     return s.isEmpty() ? null : LocalDate.parse(s).toString();
                 } catch (DateTimeParseException e) {
-                    throw new WorkflowException("„" + f.label + "“ ist kein gültiges Datum.");
+                    throw new WorkflowException(I18n.t("error.form.invalidDate", I18n.text(f.label)));
                 }
             }
             default: {
@@ -177,12 +180,12 @@ public class RequestFormService {
         switch (category) {
             case HARDWARE -> {
                 if (!d.containsKey("geraete") && !d.containsKey("sonstigeHardware")) {
-                    throw new WorkflowException("Bitte wähle mindestens ein Gerät aus oder beschreibe die Hardware.");
+                    throw new WorkflowException(I18n.t("error.form.hardwareMissing"));
                 }
             }
             case SOFTWARE -> {
                 if (!d.containsKey("software") && !d.containsKey("sonstigeSoftware")) {
-                    throw new WorkflowException("Bitte wähle eine Software aus oder trage sie unter „Andere Software“ ein.");
+                    throw new WorkflowException(I18n.t("error.form.softwareMissing"));
                 }
             }
             default -> { }
@@ -192,13 +195,13 @@ public class RequestFormService {
     private static String title(RequestCategory c, Map<String, Object> d) {
         String person = join(s(d, "vorname"), s(d, "nachname"));
         return switch (c) {
-            case ONBOARDING -> "Onboarding: " + person + " – Eintritt " + deDate(s(d, "eintritt"));
-            case OFFBOARDING -> "Offboarding: " + person + " – Austritt " + deDate(s(d, "austritt"));
-            case PERMISSION -> "Neues Recht: " + s(d, "system") + " – " + s(d, "fuerWen");
-            case HARDWARE -> "Hardware: " + list(d, "geraete", "sonstigeHardware") + " – " + s(d, "fuerWen");
-            case SOFTWARE -> "Software: " + list(d, "software", "sonstigeSoftware") + " – " + s(d, "fuerWen");
-            case HOME_OFFICE -> "Home-Office: " + s(d, "variante").split(" – ")[0] + " – " + s(d, "fuerWen");
-            case OTHER -> c.label;
+            case ONBOARDING -> I18n.t("form.title.ONBOARDING", person, deDate(s(d, "eintritt")));
+            case OFFBOARDING -> I18n.t("form.title.OFFBOARDING", person, deDate(s(d, "austritt")));
+            case PERMISSION -> I18n.t("form.title.PERMISSION", I18n.text(s(d, "system")), s(d, "fuerWen"));
+            case HARDWARE -> I18n.t("form.title.HARDWARE", list(d, "geraete", "sonstigeHardware"), s(d, "fuerWen"));
+            case SOFTWARE -> I18n.t("form.title.SOFTWARE", list(d, "software", "sonstigeSoftware"), s(d, "fuerWen"));
+            case HOME_OFFICE -> I18n.t("form.title.HOME_OFFICE", I18n.text(s(d, "variante")).split(" – ")[0], s(d, "fuerWen"));
+            case OTHER -> c.getLabel();
         };
     }
 
@@ -207,9 +210,10 @@ public class RequestFormService {
             return s(d, "begruendung");
         }
         return switch (c) {
-            case ONBOARDING -> "Neue:r Mitarbeiter:in ab " + deDate(s(d, "eintritt")) + " – "
-                    + s(d, "funktion") + ", " + s(d, "abteilung");
-            case OFFBOARDING -> "Austritt am " + deDate(s(d, "austritt")) + " – " + s(d, "umstand");
+            case ONBOARDING -> I18n.t("form.justification.ONBOARDING", deDate(s(d, "eintritt")),
+                    s(d, "funktion"), s(d, "abteilung"));
+            case OFFBOARDING -> I18n.t("form.justification.OFFBOARDING", deDate(s(d, "austritt")),
+                    I18n.text(s(d, "umstand")));
             default -> null;
         };
     }
@@ -222,11 +226,11 @@ public class RequestFormService {
             for (FormField f : s.fields()) {
                 String v = display(f, d.get(f.key));
                 if (!v.isEmpty()) {
-                    part.append(f.label).append(": ").append(v).append('\n');
+                    part.append(I18n.text(f.label)).append(": ").append(v).append('\n');
                 }
             }
             if (!part.isEmpty()) {
-                sb.append(s.title()).append('\n').append(part).append('\n');
+                sb.append(I18n.text(s.title())).append('\n').append(part).append('\n');
             }
         }
         return sb.toString().trim();
@@ -242,10 +246,14 @@ public class RequestFormService {
             return u == null ? "" : u.name;
         }
         if (v instanceof Collection<?> c) {
-            return c.stream().map(String::valueOf).collect(Collectors.joining(", "));
+            return c.stream().map(o -> I18n.text(String.valueOf(o))).collect(Collectors.joining(", "));
         }
         String s = String.valueOf(v);
-        return f.kind == Kind.DATE ? deDate(s) : s;
+        return switch (f.kind) {
+            case DATE -> deDate(s);
+            case RADIO, SELECT, CHECKBOX -> I18n.text(s); // stored German option value -> reader's language
+            default -> s;
+        };
     }
 
     private static Long toLong(Object v) {
@@ -262,7 +270,7 @@ public class RequestFormService {
 
     private static String deDate(String iso) {
         try {
-            return iso.isEmpty() ? "" : DE_DATE.format(LocalDate.parse(iso));
+            return iso.isEmpty() ? "" : (I18n.lang() == Lang.EN ? EN_DATE : DE_DATE).format(LocalDate.parse(iso));
         } catch (DateTimeParseException e) {
             return iso;
         }
@@ -276,7 +284,7 @@ public class RequestFormService {
     private static String list(Map<String, Object> d, String listKey, String extraKey) {
         List<String> parts = new ArrayList<>();
         if (d.get(listKey) instanceof Collection<?> c) {
-            c.forEach(o -> parts.add(String.valueOf(o)));
+            c.forEach(o -> parts.add(I18n.text(String.valueOf(o))));
         }
         if (d.containsKey(extraKey)) {
             parts.add(s(d, extraKey));

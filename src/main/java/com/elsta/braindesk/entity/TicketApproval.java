@@ -40,4 +40,9 @@ public class TicketApproval extends PanacheEntityBase {
 
     @Column(columnDefinition = "text")
     public String note;
+
+    /** Stage label in the reader's language (stored in German, e.g. "Abteilungsleitung"). */
+    public String getLabelText() {
+        return com.elsta.braindesk.i18n.I18n.text(label);
+    }
 }

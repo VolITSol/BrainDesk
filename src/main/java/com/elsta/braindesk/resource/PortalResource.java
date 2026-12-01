@@ -1,5 +1,8 @@
 package com.elsta.braindesk.resource;
 
+import com.elsta.braindesk.i18n.LocaleContext;
+import com.elsta.braindesk.i18n.Lang;
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.AppUserRepository;
 import com.elsta.braindesk.repository.TicketRepository;
@@ -59,6 +62,25 @@ public class PortalResource {
                 categories, pending, stats, queue));
     }
 
+    /** Language switcher: remembers the choice in a cookie for one year. */
+    @POST
+    @Path("lang")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Response switchLanguage(@RestForm String lang, @RestForm String returnTo) {
+        Lang l = Lang.parse(lang);
+        if (l == null) {
+            throw new BadRequestException(I18n.t("error.lang.unknown"));
+        }
+        String target = returnTo != null && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
+        NewCookie cookie = new NewCookie.Builder(LocaleContext.COOKIE)
+                .value(l.code)
+                .path("/")
+                .sameSite(NewCookie.SameSite.LAX)
+                .maxAge(60 * 60 * 24 * 365)
+                .build();
+        return Response.seeOther(URI.create(target)).cookie(cookie).build();
+    }
+
     /** Demo user switcher (mock authentication). */
     @POST
     @Path("switch-user")
@@ -66,7 +88,7 @@ public class PortalResource {
     public Response switchUser(@RestForm Long userId, @RestForm String returnTo) {
         AppUser user = userId == null ? null : users.findById(userId);
         if (user == null) {
-            throw new BadRequestException("Unbekannter Benutzer");
+            throw new BadRequestException(I18n.t("error.user.unknown"));
         }
         String target = returnTo != null && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
         // Ticket pages may not be visible for the new user -> go to start page in that case

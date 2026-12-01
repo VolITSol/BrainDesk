@@ -1,5 +1,6 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.Lang;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,7 +13,7 @@ class MockChangeRequestAnalyzerTest {
 
     private static ChangeRequestContext ctx(String text, List<ChangeRequestContext.Message> conversation, int round) {
         return new ChangeRequestContext("ELSTA-2026-0099", "Anna", "Kaindorf", "Wareneingang", text,
-                conversation, List.of(), round, 3);
+                conversation, List.of(), round, 3, Lang.DE);
     }
 
     @Test
@@ -31,7 +32,7 @@ class MockChangeRequestAnalyzerTest {
         assertTrue(r.clear());
         assertNotNull(r.spec());
         assertTrue(r.spec().affectedSystem().contains("ELO"));
-        assertTrue(r.spec().toMarkdown().contains("### Soll-Zustand"));
+        assertTrue(r.spec().toMarkdown(Lang.DE).contains("### Soll-Zustand"));
     }
 
     @Test

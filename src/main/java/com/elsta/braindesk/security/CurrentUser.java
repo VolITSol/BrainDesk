@@ -1,5 +1,6 @@
 package com.elsta.braindesk.security;
 
+import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.AppUser;
 import com.elsta.braindesk.entity.Role;
 import com.elsta.braindesk.repository.AppUserRepository;
@@ -37,7 +38,7 @@ public class CurrentUser {
     public AppUser get() {
         if (user == null) {
             user = resolver.resolve(request)
-                    .orElseThrow(() -> new NotAuthorizedException("Kein Benutzer angemeldet", "Bearer"));
+                    .orElseThrow(() -> new NotAuthorizedException(I18n.t("error.user.notLoggedIn"), "Bearer"));
         }
         return user;
     }

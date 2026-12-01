@@ -1,5 +1,6 @@
 package com.elsta.braindesk.ai;
 
+import com.elsta.braindesk.i18n.Lang;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.data.message.*;
@@ -42,12 +43,16 @@ public class LlmChangeRequestAnalyzer implements ChangeRequestAnalyzer {
             3. Fehlen wichtige Infos: clear=false und stelle MAXIMAL 3 einfache, nicht-technische
                Rückfragen (kurz, konkret, mit Beispielen zum Ankreuzen im Kopf). Keine Fachbegriffe.
                Frage nichts, was bereits beantwortet wurde.
-            4. Ist alles klar: clear=true, fülle "spec" vollständig und präzise auf Deutsch aus
+            4. Ist alles klar: clear=true, fülle "spec" vollständig und präzise in der Antwortsprache aus
                (sachlich, für Entwickler:innen verständlich) und formuliere einen prägnanten Titel.
             5. "message" ist eine kurze, herzliche Nachricht an die anfragende Person (duzen,
                max. 3 Sätze). Bei Rückfragen: bedanke dich und kündige die Fragen an (die Fragen
                selbst NICHT in message wiederholen). Bei clear=true: erkläre, dass die Anfrage
                jetzt zur Freigabe an die Führungskraft geht.
+
+            6. Schreibe message, questions, title, imageInsights und alle spec-Felder in der
+               Antwortsprache, die in der Anfrage angegeben ist (die Sprache der anfragenden Person).
+               Die JSON-Schlüssel bleiben englisch.
 
             Antworte AUSSCHLIESSLICH mit einem JSON-Objekt (ohne Markdown-Codeblock) in diesem Format:
             {
@@ -96,6 +101,15 @@ public class LlmChangeRequestAnalyzer implements ChangeRequestAnalyzer {
         return settings.getProviderLabel();
     }
 
+    private static String languageName(Lang lang) {
+        return switch (lang == null ? Lang.DE : lang) {
+            case DE -> "Deutsch";
+            case EN -> "Englisch (English)";
+            case SL -> "Slowenisch (slovenščina)";
+            case BS -> "Bosnisch (bosanski, lateinische Schrift)";
+        };
+    }
+
     private UserMessage buildUserMessage(ChangeRequestContext ctx) {
         StringBuilder sb = new StringBuilder();
         sb.append("Anfragende Person: ").append(ctx.requesterFirstName())
@@ -114,10 +128,12 @@ public class LlmChangeRequestAnalyzer implements ChangeRequestAnalyzer {
             }
             sb.append('\n');
         }
+        sb.append("Antwortsprache: ").append(languageName(ctx.lang())).append("\n");
         sb.append("Klärungsrunde ").append(ctx.round() + 1).append(" von ").append(ctx.maxRounds()).append(".\n");
         if (ctx.lastRound()) {
             sb.append("Dies ist die LETZTE Runde: Setze clear=true und erstelle die bestmögliche Spezifikation. ")
-                    .append("Markiere unklare Punkte in der spec mit \"(offen – mit IT klären)\".\n");
+                    .append("Markiere unklare Punkte in der spec mit \"(")
+                    .append(com.elsta.braindesk.i18n.I18n.tl(ctx.lang(), "ai.openWithIt")).append(")\".\n");
         }
         if (!ctx.images().isEmpty()) {
             sb.append("Angehängte Bilder: ");
