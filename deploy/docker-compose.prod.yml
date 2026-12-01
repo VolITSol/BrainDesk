@@ -1,0 +1,58 @@
+# BrainDesk – Produktivbetrieb hinter Caddy (HTTPS + Basic-Auth)
+# Start (im Repo-Root auf dem Server):
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+name: braindesk
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: braindesk
+      POSTGRES_USER: braindesk
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U braindesk -d braindesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # bewusst KEIN Port-Mapping – DB nur im internen Netz erreichbar
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/braindesk
+      DB_USER: braindesk
+      DB_PASSWORD: ${DB_PASSWORD}
+      BRAINDESK_AI_PROVIDER: ${BRAINDESK_AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-configured}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-not-configured}
+    # kein Port-Mapping – nur über Caddy erreichbar
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BRAINDESK_HOST: ${BRAINDESK_HOST:?BRAINDESK_HOST fehlt}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?BASIC_AUTH_USER fehlt}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?BASIC_AUTH_HASH fehlt}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

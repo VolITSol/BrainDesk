@@ -1,0 +1,20 @@
+{$BRAINDESK_HOST} {
+	encode zstd gzip
+
+	# Health-Check ohne Login (Monitoring)
+	@health path /q/health*
+	handle @health {
+		reverse_proxy app:8080
+	}
+
+	handle {
+		basic_auth {
+			{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+		}
+		reverse_proxy app:8080
+	}
+
+	request_body {
+		max_size 30MB
+	}
+}
