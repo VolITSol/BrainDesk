@@ -1,5 +1,8 @@
 package com.elsta.braindesk.service;
 
+import com.elsta.braindesk.knowledge.KbSuggestionService;
+import com.elsta.braindesk.knowledge.ArticleHealthService;
+import com.elsta.braindesk.knowledge.KnowledgeIndexer;
 import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.AppUserRepository;
@@ -62,6 +65,15 @@ public class TicketService {
                             List<Long> watcherIds) {
     }
 
+    @Inject
+    KnowledgeIndexer indexer;
+
+    @Inject
+    ArticleHealthService health;
+
+    @Inject
+    KbSuggestionService kbSuggestions;
+
     public Ticket get(Long id) {
         Ticket t = tickets.findById(id);
         if (t == null) {
@@ -104,6 +116,8 @@ public class TicketService {
         tickets.persist(t);
         workflow.route(t, departmentHead);
         attachments.storeAll(t, null, creator, files, AttachmentSource.UPLOAD);
+        indexer.indexTicket(t);
+        health.onTicketCreated(t);
         List<Long> watcherIds = new ArrayList<>(input.watcherIds() == null ? List.of() : input.watcherIds());
         if (category != null && category.twoStageApproval) {
             // HR process: Personalabteilung follows on-/offboarding tickets automatically
@@ -124,6 +138,7 @@ public class TicketService {
         tickets.persist(t);
         workflow.route(t);
         attachments.storeAll(t, null, creator, files, AttachmentSource.UPLOAD);
+        indexer.indexTicket(t);
         if (sketch != null) {
             attachments.storeAll(t, null, creator, List.of(sketch), AttachmentSource.SKETCH);
         }
@@ -235,6 +250,10 @@ public class TicketService {
         }
         if (note != null && !note.isBlank()) {
             timeline.comment(t, actor, note.trim(), false);
+        }
+        if (action == WorkflowAction.RESOLVE) {
+            // same problem solved again and again? -> propose a knowledge article
+            kbSuggestions.onResolved(t);
         }
         return t;
     }

@@ -34,6 +34,13 @@ public class CurrentUser {
 
     private AppUser user;
     private Long pendingApprovals;
+    private Long kbMaintenance;
+
+    @Inject
+    com.elsta.braindesk.knowledge.KbSuggestionService kbSuggestions;
+
+    @Inject
+    com.elsta.braindesk.knowledge.ArticleHealthService articleHealth;
 
     public AppUser get() {
         if (user == null) {
@@ -64,6 +71,14 @@ public class CurrentUser {
             pendingApprovals = isApprover() ? tickets.countPendingApprovals(get()) : 0L;
         }
         return pendingApprovals;
+    }
+
+    /** IT only: open article suggestions + articles flagged for review ("Wissenspflege" badge). */
+    public long getKbMaintenance() {
+        if (kbMaintenance == null) {
+            kbMaintenance = isItAgent() ? kbSuggestions.countOpen() + articleHealth.countNeedingReview() : 0L;
+        }
+        return kbMaintenance;
     }
 
     /** Managers selectable as Abteilungsleitung in request forms. */

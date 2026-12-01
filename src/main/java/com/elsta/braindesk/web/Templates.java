@@ -27,6 +27,14 @@ public class Templates {
 
     public static native TemplateInstance kbHelpful(int count);
 
+    public static native TemplateInstance kbNotHelpful();
+
+    public static native TemplateInstance kbAnswer(com.elsta.braindesk.knowledge.AnswerService.Answer answer);
+
+    public static native TemplateInstance kbEdit(Views.KbEditView v);
+
+    public static native TemplateInstance kbMaintenance(Views.KbMaintenanceView v);
+
     public static native TemplateInstance ticketNew(TicketType type, String error, String title, String description,
                                                     String justification, RequestCategory[] categories,
                                                     RequestCategory selected, String requestData,

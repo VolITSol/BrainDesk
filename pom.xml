@@ -93,6 +93,11 @@
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-anthropic</artifactId>
         </dependency>
+        <!-- lokales Embedding-Modell (ONNX) für die semantische Suche -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-embeddings</artifactId>
+        </dependency>
 
         <!-- Markdown rendering for the knowledge base -->
         <dependency>

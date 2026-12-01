@@ -133,6 +133,14 @@
         <a data-nav="tickets" href="/tickets" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2">
           <i data-lucide="{#if inject:currentUser.itAgent}inbox{#else}ticket{/if}" class="h-4 w-4"></i>{#if inject:currentUser.itAgent}{i18n:t('nav.queue')}{#else}{i18n:t('tickets.heading.mine')}{/if}
         </a>
+        {#if inject:currentUser.itAgent}
+        <a data-nav="kbm" href="/kb/maintenance" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2">
+          <i data-lucide="sprout" class="h-4 w-4"></i>{i18n:t('nav.kbMaintenance')}
+          {#if inject:currentUser.kbMaintenance > 0}
+          <span class="ml-0.5 min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold grid place-items-center">{inject:currentUser.kbMaintenance}</span>
+          {/if}
+        </a>
+        {/if}
         {#if inject:currentUser.approver}
         <a data-nav="approvals" href="/approvals" class="px-3 py-2 rounded-lg hover:bg-slate-100 flex items-center gap-2">
           <i data-lucide="stamp" class="h-4 w-4"></i>{i18n:t('nav.approvals')}
@@ -186,6 +194,7 @@
       <a data-nav="home" href="/" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.home')}</a>
       <a data-nav="kb" href="/kb" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.kb')}</a>
       <a data-nav="tickets" href="/tickets" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.tickets')}</a>
+      {#if inject:currentUser.itAgent}<a data-nav="kbm" href="/kb/maintenance" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.kbMaintenance')}{#if inject:currentUser.kbMaintenance > 0} ({inject:currentUser.kbMaintenance}){/if}</a>{/if}
       {#if inject:currentUser.approver}<a data-nav="approvals" href="/approvals" class="px-3 py-1.5 rounded-lg">{i18n:t('nav.approvalsShort', inject:currentUser.pendingApprovals)}</a>{/if}
     </nav>
   </header>

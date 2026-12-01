@@ -1,0 +1,78 @@
+{#include base}
+{#title}{#if v.suggestion}{i18n:t('kb.edit.suggestionTitle')}{#else if v.id}{i18n:t('kb.edit.editTitle')}{#else}{i18n:t('kb.edit.newTitle')}{/if}{/title}
+{#page}kbm{/page}
+{#content}
+<div class="mx-auto max-w-4xl px-4 sm:px-6 py-10">
+  <a href="{#if v.id}/kb/{v.id}{#else}/kb/maintenance{/if}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('kb.edit.back')}</a>
+
+  <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-900">
+    {#if v.suggestion}{i18n:t('kb.edit.suggestionTitle')}{#else if v.id}{i18n:t('kb.edit.editTitle')}{#else}{i18n:t('kb.edit.newTitle')}{/if}
+  </h1>
+
+  {#if v.suggestion}
+  <div class="mt-6 rounded-2xl bg-amber-50 ring-1 ring-amber-200 p-5 text-sm text-amber-900">
+    <p class="flex items-center gap-2 font-semibold"><i data-lucide="lightbulb" class="h-4 w-4"></i>{i18n:t('kb.edit.suggestionInfo', v.suggestion.tickets.size)}</p>
+    <p class="mt-1 text-amber-800">{#if v.suggestion.aiGenerated}{i18n:t('kb.edit.draftAi')}{#else}{i18n:t('kb.edit.draftRules')}{/if}</p>
+    <ul class="mt-3 flex flex-wrap gap-2">
+      {#for t in v.suggestion.tickets}
+      <li><a href="/tickets/{t.id}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-medium text-slate-700 ring-1 ring-amber-200 hover:bg-amber-100">{t.ticketNumber} · {t.title.shorten(40)}</a></li>
+      {/for}
+    </ul>
+  </div>
+  {/if}
+
+  {#if v.error}
+  <div class="mt-6 rounded-2xl bg-rose-50 ring-1 ring-rose-200 px-5 py-3 text-sm text-rose-700">{v.error}</div>
+  {/if}
+
+  <form method="post" action="{#if v.suggestion}/kb/suggestions/{v.suggestion.id}/publish{#else}/kb/save{/if}" class="mt-6 space-y-5 rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-8">
+    {#if v.id}<input type="hidden" name="id" value="{v.id}">{/if}
+    <div>
+      <label class="block text-sm font-semibold text-slate-900" for="kb-title">{i18n:t('kb.edit.field.title')}</label>
+      <input id="kb-title" name="title" value="{v.title}" required maxlength="200"
+             class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label class="block text-sm font-semibold text-slate-900" for="kb-category">{i18n:t('kb.edit.field.category')}</label>
+        <select id="kb-category" name="category" required class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+          {#for c in v.categories}
+          <option value="{c}" {#if v.category && v.category == c}selected{/if}>{c.label}</option>
+          {/for}
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-slate-900" for="kb-tags">{i18n:t('kb.edit.field.tags')}</label>
+        <input id="kb-tags" name="tags" value="{v.tags}" maxlength="400" placeholder="{i18n:t('kb.edit.field.tagsHint')}"
+               class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+      </div>
+    </div>
+    <div>
+      <label class="block text-sm font-semibold text-slate-900" for="kb-summary">{i18n:t('kb.edit.field.summary')}</label>
+      <input id="kb-summary" name="summary" value="{v.summary}" maxlength="400"
+             class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+    </div>
+    <div>
+      <label class="block text-sm font-semibold text-slate-900" for="kb-content">{i18n:t('kb.edit.field.content')}</label>
+      <p class="text-xs text-slate-500">{i18n:t('kb.edit.field.contentHint')}</p>
+      <textarea id="kb-content" name="content" rows="20" required
+                class="mt-1.5 w-full rounded-xl border-0 px-4 py-3 font-mono text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.content}</textarea>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+        <i data-lucide="{#if v.suggestion}send{#else}save{/if}" class="h-4 w-4"></i>{#if v.suggestion}{i18n:t('kb.edit.publish')}{#else}{i18n:t('kb.edit.save')}{/if}
+      </button>
+      <a href="{#if v.id}/kb/{v.id}{#else}/kb/maintenance{/if}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">{i18n:t('kb.edit.cancel')}</a>
+    </div>
+  </form>
+
+  {#if v.suggestion}
+  <form method="post" action="/kb/suggestions/{v.suggestion.id}/dismiss" class="mt-4 text-right">
+    <button type="submit" class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50">
+      <i data-lucide="x" class="h-4 w-4"></i>{i18n:t('kb.maintenance.dismiss')}
+    </button>
+  </form>
+  {/if}
+</div>
+{/content}
+{/include}

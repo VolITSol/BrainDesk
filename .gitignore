@@ -10,3 +10,6 @@ CD/
 docs/
 dokus/
 deploy/.env
+
+# Embedding-Modell (wird im Docker-Build heruntergeladen)
+models/

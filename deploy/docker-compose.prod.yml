@@ -4,7 +4,8 @@
 name: braindesk
 services:
   postgres:
-    image: postgres:17-alpine
+    build: ./postgres          # postgres:17-alpine + pgvector
+    image: braindesk-postgres:17-pgvector
     restart: unless-stopped
     environment:
       POSTGRES_DB: braindesk

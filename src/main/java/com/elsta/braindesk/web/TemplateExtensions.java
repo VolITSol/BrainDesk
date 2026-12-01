@@ -47,6 +47,16 @@ public class TemplateExtensions {
         return date(dt);
     }
 
+    /** Label of an article review reason / signal kind, e.g. {@code {reason.kbReason}}. */
+    static String kbReason(String kind) {
+        return I18n.t("kb.reason." + kind);
+    }
+
+    /** URL query encoding, e.g. {@code hx-get="/kb/answer?q={q.urlEncoded}"}. */
+    static String urlEncoded(String s) {
+        return s == null ? "" : java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     /** Truncates long text for previews. */
     static String shorten(String s, int max) {
         if (s == null) return "";

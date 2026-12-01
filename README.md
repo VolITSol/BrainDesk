@@ -118,11 +118,31 @@ Navbar (Cookie `bd_lang`, 1 Jahr), sonst über die Browsersprache (`Accept-Langu
   in deren Sprache angezeigt. Ältere Einträge, Kommentare, Ticket-Titel und Wissensartikel bleiben, wie sie geschrieben wurden.
 - Der KI-Assistent antwortet in der Sprache der anfragenden Person.
 
+## Wissen, das sich selbst pflegt
+PostgreSQL mit **pgvector** (eigenes Image `deploy/postgres`) und ein lokales Embedding-Modell
+(**multilingual-e5-small**, ONNX, läuft im Java-Prozess – keine Daten verlassen den Server). Das Modell wird beim
+Docker-Build heruntergeladen (`Dockerfile`, Stage `model`, SHA-256 geprüft). Für `quarkus:dev` ohne Docker:
+`model.onnx` (= `onnx/model_quantized.onnx`) und `tokenizer.json` von `Xenova/multilingual-e5-small` nach
+`models/multilingual-e5-small/` legen – ohne Modell läuft BrainDesk normal weiter, nur ohne die Funktionen unten.
+
+- **Antworten statt Trefferlisten:** Über den Suchtreffern steht eine Antwort mit nummerierten Quellen. Mit KI-Key
+  (OpenAI/Anthropic) formuliert die KI sie nur aus den gefundenen Abschnitten (gekennzeichnet „KI-generiert“),
+  ohne Key wird der passendste Abschnitt zitiert. Suche = Volltext + semantisch (sprachübergreifend), per RRF gemischt.
+- **Artikel aus gelösten Tickets:** Wird dieselbe Störung zum 3. Mal gelöst (Ticket-Ähnlichkeit ≥ 0,90) und gibt es
+  keinen passenden Artikel, entsteht ein Entwurf aus Problembeschreibungen + IT-Lösungskommentaren (mit KI-Key als
+  fertige Anleitung). IT prüft ihn unter **Wissenspflege** (`/kb/maintenance`) und veröffentlicht oder verwirft ihn.
+- **Veraltetes Wissen erkennen:** Ein Artikel wird zur Prüfung markiert bei ≥ 3 Signalen seit der letzten Prüfung –
+  „Hat nicht geholfen“ oder eine Störung, die jemand innerhalb von 24 h nach dem Lesen zum selben Thema meldet –
+  sowie bei Screenshots in Artikeln, die seit über einem Jahr nicht angefasst wurden. „Ist aktuell“ oder Bearbeiten
+  setzt die Markierung zurück.
+- Schwellen in `application.properties` (`braindesk.semantic.*`, `braindesk.kb.*`).
+
 ## Endpunkte
 | Pfad | Zweck |
 |---|---|
 | `/` | Portal-Hub |
-| `/kb`, `/kb/{id}` | Wissensdatenbank |
+| `/kb`, `/kb/{id}`, `/kb/answer?q=` | Wissensdatenbank, Antwort mit Quellen |
+| `/kb/maintenance`, `/kb/new`, `/kb/{id}/edit`, `/kb/suggestions/{id}` | Wissenspflege (nur IT) |
 | `/tickets/new?type=INCIDENT\|SERVICE_REQUEST`, `/ideas/new` | Neue Anfragen |
 | `/tickets`, `/tickets/{id}` | Liste / IT-Warteschlange, Detail (Timeline + Stepper + Lastenheft) |
 | `/approvals` | Meine Freigaben |

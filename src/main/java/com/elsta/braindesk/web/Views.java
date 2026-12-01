@@ -19,6 +19,27 @@ public final class Views {
     public record CategoryCount(KbCategory category, long count) {
     }
 
+    /**
+     * Article editor. {@code suggestion != null}: publishing a draft proposed from resolved tickets;
+     * otherwise {@code id == null} creates a new article, else edits one.
+     */
+    @TemplateData
+    public record KbEditView(Long id, com.elsta.braindesk.entity.KbSuggestion suggestion, String title,
+                             KbCategory category, String summary, String content, String tags, String error,
+                             KbCategory[] categories) {
+    }
+
+    @TemplateData
+    public record ArticleReview(KnowledgeArticle article,
+                                List<com.elsta.braindesk.knowledge.ArticleHealthService.SignalCount> signals,
+                                List<com.elsta.braindesk.knowledge.ArticleHealthService.TicketRef> tickets) {
+    }
+
+    @TemplateData
+    public record KbMaintenanceView(List<com.elsta.braindesk.entity.KbSuggestion> suggestions,
+                                    List<ArticleReview> reviews, boolean semanticAvailable) {
+    }
+
     @TemplateData
     public record ItStats(long open, long approved, long inProgress, long pendingApproval, long aiReview) {
         public long getQueue() {

@@ -1,0 +1,28 @@
+{#if answer}
+<section class="fade-in mb-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-white ring-1 ring-indigo-200 p-6 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="flex items-center gap-2 text-sm font-semibold text-indigo-700">
+      <i data-lucide="{#if answer.aiGenerated}sparkles{#else}message-square-quote{/if}" class="h-4 w-4"></i>{i18n:t('kb.answer.title')}
+    </h2>
+    {#if answer.aiGenerated}
+    <span class="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700" title="{i18n:t('kb.answer.aiHint')}">{i18n:t('kb.answer.aiBadge')}</span>
+    {#else}
+    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">{i18n:t('kb.answer.extractBadge')}</span>
+    {/if}
+  </div>
+  <div class="prose-bd mt-3 text-slate-700">{answer.html.raw}</div>
+  {#if !answer.sources.isEmpty}
+  <div class="mt-4 border-t border-indigo-100 pt-3">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{i18n:t('kb.answer.sources')}</p>
+    <ol class="mt-2 space-y-1 text-sm">
+      {#for s in answer.sources}
+      <li class="flex items-start gap-2">
+        <span class="mt-0.5 grid h-5 min-w-5 place-items-center rounded-md bg-indigo-100 px-1 text-[11px] font-bold text-indigo-700">{s.number}</span>
+        <a href="/kb/{s.articleId}" class="font-medium text-indigo-700 hover:underline">{s.title}</a>{#if s.heading}<span class="text-slate-400">– {s.heading}</span>{/if}
+      </li>
+      {/for}
+    </ol>
+  </div>
+  {/if}
+</section>
+{/if}

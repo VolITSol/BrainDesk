@@ -10,6 +10,22 @@
       <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
         <i data-lucide="{article.category.icon}" class="h-3.5 w-3.5"></i>{article.category.label}
       </span>
+      {#if inject:currentUser.itAgent}
+      <div class="float-right flex items-center gap-2">
+        {#if article.needsReview}
+        <form method="post" action="/kb/{article.id}/confirm">
+          <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"><i data-lucide="check" class="h-3.5 w-3.5"></i>{i18n:t('kb.article.confirm')}</button>
+        </form>
+        {/if}
+        <a href="/kb/{article.id}/edit" class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"><i data-lucide="pencil" class="h-3.5 w-3.5"></i>{i18n:t('kb.article.edit')}</a>
+      </div>
+      {#if article.needsReview}
+      <div class="mt-4 clear-both rounded-2xl bg-rose-50 ring-1 ring-rose-200 px-4 py-3 text-sm text-rose-800">
+        <p class="flex items-center gap-2 font-semibold"><i data-lucide="triangle-alert" class="h-4 w-4"></i>{i18n:t('kb.article.needsReview')}</p>
+        <p class="mt-1">{#for reason in article.reviewReasons}{reason.kbReason}{#if reason_hasNext} · {/if}{/for}</p>
+      </div>
+      {/if}
+      {/if}
       <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-900">{article.title}</h1>
       {#if article.summary}<p class="mt-2 text-lg text-slate-500">{article.summary}</p>{/if}
       <p class="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-400">
@@ -26,9 +42,10 @@
                   class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
             <i data-lucide="thumbs-up" class="h-4 w-4"></i>{i18n:t('kb.helpful.yes')}
           </button>
-          <a href="/tickets/new?type=INCIDENT" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100">
-            <i data-lucide="life-buoy" class="h-4 w-4"></i>{i18n:t('kb.helpful.no')}
-          </a>
+          <button hx-post="/kb/{article.id}/not-helpful" hx-target="#helpful" hx-swap="innerHTML"
+                  class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100">
+            <i data-lucide="thumbs-down" class="h-4 w-4"></i>{i18n:t('kb.helpful.no')}
+          </button>
         </div>
       </div>
     </article>
