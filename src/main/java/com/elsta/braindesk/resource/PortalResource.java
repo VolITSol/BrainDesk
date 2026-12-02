@@ -6,6 +6,7 @@ import com.elsta.braindesk.i18n.I18n;
 import com.elsta.braindesk.entity.*;
 import com.elsta.braindesk.repository.AppUserRepository;
 import com.elsta.braindesk.repository.TicketRepository;
+import com.elsta.braindesk.security.AuthSettings;
 import com.elsta.braindesk.security.CurrentUser;
 import com.elsta.braindesk.security.MockUserResolver;
 import com.elsta.braindesk.service.KnowledgeService;
@@ -38,6 +39,9 @@ public class PortalResource {
 
     @Inject
     KnowledgeService knowledge;
+
+    @Inject
+    AuthSettings auth;
 
     @GET
     @Produces(MediaType.TEXT_HTML)
@@ -86,6 +90,10 @@ public class PortalResource {
     @Path("switch-user")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     public Response switchUser(@RestForm Long userId, @RestForm String returnTo) {
+        if (!auth.isMock()) {
+            // With Entra ID nobody may impersonate another user
+            throw new ForbiddenException(I18n.t("error.user.switchDisabled"));
+        }
         AppUser user = userId == null ? null : users.findById(userId);
         if (user == null) {
             throw new BadRequestException(I18n.t("error.user.unknown"));
@@ -103,5 +111,23 @@ public class PortalResource {
                 .maxAge(60 * 60 * 24 * 30)
                 .build();
         return Response.seeOther(URI.create(target)).cookie(cookie).build();
+    }
+
+    /**
+     * Entra ID redirect URI. Quarkus OIDC handles the code exchange and normally redirects to the originally
+     * requested page before this method runs; it is only a fallback.
+     */
+    @GET
+    @Path("auth/callback")
+    public Response authCallback() {
+        return Response.seeOther(URI.create("/")).build();
+    }
+
+    /** Landing page after signing out (public, otherwise Entra would sign the user in again right away). */
+    @GET
+    @Path("logged-out")
+    @Produces(MediaType.TEXT_HTML)
+    public TemplateInstance loggedOut() {
+        return Templates.loggedOut(null);
     }
 }

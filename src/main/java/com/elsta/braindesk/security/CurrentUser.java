@@ -24,7 +24,13 @@ public class CurrentUser {
     HttpServerRequest request;
 
     @Inject
-    UserResolver resolver;
+    AuthSettings auth;
+
+    @Inject
+    MockUserResolver mockResolver;
+
+    @Inject
+    EntraUserResolver entraResolver;
 
     @Inject
     AppUserRepository users;
@@ -44,6 +50,7 @@ public class CurrentUser {
 
     public AppUser get() {
         if (user == null) {
+            UserResolver resolver = auth.isEntra() ? entraResolver : mockResolver;
             user = resolver.resolve(request)
                     .orElseThrow(() -> new NotAuthorizedException(I18n.t("error.user.notLoggedIn"), "Bearer"));
         }
@@ -96,8 +103,8 @@ public class CurrentUser {
         return users.listActiveByName().stream().filter(u -> !u.id.equals(get().id)).toList();
     }
 
-    /** Users offered in the demo user switcher. */
+    /** Users offered in the demo user switcher (empty with Entra ID login). */
     public List<AppUser> getSwitchableUsers() {
-        return users.listActive();
+        return auth.isMock() ? users.listActive() : List.of();
     }
 }

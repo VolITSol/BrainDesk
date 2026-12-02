@@ -18,6 +18,9 @@ public class Templates {
 
     public static native TemplateInstance home(Views.HomeView v);
 
+    /** Standalone page without navbar: signed out ({@code problem} null) or no usable account. */
+    public static native TemplateInstance loggedOut(String problem);
+
     public static native TemplateInstance kbIndex(List<KnowledgeArticle> articles, String q, KbCategory category,
                                                   List<Views.CategoryCount> categories);
 

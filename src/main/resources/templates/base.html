@@ -109,7 +109,7 @@
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   <link rel="stylesheet" href="/static/app.css?v=3">
   <script>window.I18N = {i18n:js};</script>
-  <script src="/static/app.js?v=4" defer></script>
+  <script src="/static/app.js?v=5" defer></script>
 </head>
 <body class="h-full text-slate-800" data-page="{#insert page}{/}">
 <div class="min-h-full flex flex-col">
@@ -172,7 +172,8 @@
           </label>
         </form>
 
-        <!-- Demo user switcher (mock auth – replaced by Entra ID login later) -->
+        {#if inject:authSettings.mock}
+        <!-- Demo user switcher (Mock-Auth, without Entra ID) -->
         <form method="post" action="/switch-user" class="flex items-center gap-2" title="{i18n:t('nav.switchUserTitle')}">
           <input type="hidden" name="returnTo" value="/">
           <span class="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white grid place-items-center text-xs font-bold ring-2 ring-white shadow">{inject:currentUser.user.initials}</span>
@@ -187,6 +188,21 @@
             <i data-lucide="chevrons-up-down" class="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-slate-400"></i>
           </label>
         </form>
+        {#else}
+        <!-- Signed in via Microsoft Entra ID -->
+        <div class="flex items-center gap-2">
+          <span class="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white grid place-items-center text-xs font-bold ring-2 ring-white shadow"
+                title="{inject:currentUser.user.email}">{inject:currentUser.user.initials}</span>
+          <span class="hidden sm:block leading-tight">
+            <span class="block text-sm font-semibold text-slate-800">{inject:currentUser.user.name}</span>
+            <span class="block text-xs text-slate-500">{inject:currentUser.user.role.label} · {inject:currentUser.user.location.label}</span>
+          </span>
+          <a href="/logout" class="ml-1 inline-flex items-center rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+             title="{i18n:t('auth.signOut')}" aria-label="{i18n:t('auth.signOut')}">
+            <i data-lucide="log-out" class="h-4 w-4"></i>
+          </a>
+        </div>
+        {/if}
       </div>
     </div>
     <!-- Mobile nav -->

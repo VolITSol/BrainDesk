@@ -66,7 +66,7 @@ com.elsta.braindesk
 ├── service      Business-Logik: TicketService, TicketWorkflow (State-Machine), AttachmentService, KnowledgeService
 ├── ai           ChangeRequestAiService (Pipeline), LlmChangeRequestAnalyzer (LangChain4j, Vision),
 │                MockChangeRequestAnalyzer (Fallback), AiSettings
-├── security     CurrentUser, UserResolver (Mock → später OIDC), AccessPolicy (Sichtbarkeit & Rechte)
+├── security     CurrentUser, UserResolver (Mock oder Entra ID), AuthSettings, AccessPolicy (Sichtbarkeit & Rechte)
 ├── resource     UI-Controller (Qute + HTMX), JSON-API /api/v1, Fehler-Mapper
 └── web          Type-safe Templates (@CheckedTemplate), View-Models, Template-Extensions
 ```
@@ -97,14 +97,53 @@ Optimistic Locking (`@Version`) verhindert, dass Freigabe und IT-Bearbeitung sic
 Bewusst **nicht** übernommen: frei konfigurierbare Custom Fields, Projekte/Versionen, Zeiterfassung –
 für Endanwender:innen wäre das Clutter. Erweiterbar, wenn nötig.
 
-## Security / Entra ID (OIDC) vorbereiten
-Die gesamte App kennt den Benutzer nur über `CurrentUser`. Für Entra ID:
-1. `quarkus-oidc` hinzufügen, `quarkus.oidc.auth-server-url=https://login.microsoftonline.com/<tenant>/v2.0`,
-   `client-id`, `credentials.secret`, `application-type=web-app` setzen.
-2. Einen `OidcUserResolver implements UserResolver` schreiben, der `SecurityIdentity` (Claims `oid`,
-   `preferred_username`) via `AppUserRepository.findByExternalId/findByEmail` auflöst – und
-   `MockUserResolver` per `@IfBuildProperty(name="braindesk.auth.mode", stringValue="mock")` deaktivieren.
-3. User-Switcher in `base.html` ausblenden.
+## Anmeldung mit Entra ID
+Ohne Konfiguration läuft BrainDesk mit **Mock-Auth**: Benutzer-Umschalter in der Navbar, nur für Demo und Entwicklung.
+Mit `BRAINDESK_ENTRA_ENABLED=true` meldet sich jede Person mit ihrem Microsoft-Konto an (OpenID Connect,
+Authorization-Code-Flow). Der Umschalter verschwindet, `/switch-user` ist gesperrt.
+
+**Zuordnung zum BrainDesk-Benutzer** (`EntraUserResolver`):
+1. über die Entra-Objekt-ID (`oid` → `app_user.external_id`),
+2. sonst über den Anmeldenamen (UPN) = E-Mail eines bestehenden, noch nicht verknüpften Benutzers → wird verknüpft,
+3. sonst wird die Person als Mitarbeiter:in angelegt (Standort `BRAINDESK_DEFAULT_LOCATION`; abschaltbar mit
+   `BRAINDESK_ENTRA_AUTO_PROVISION=false`, dann erscheint „Kein Zugang“).
+
+Name und Rollen werden bei jeder Anmeldung aus Entra übernommen. Deaktivierte Benutzer (`active = false`) sehen „Kein Zugang“.
+
+**Rollen = Entra-App-Rollen** (`BRAINDESK_ENTRA_ROLES=true`, Standard; mit `false` pflegt man Rollen nur in der Datenbank):
+
+| Wert der App-Rolle | BrainDesk |
+|---|---|
+| `IT_AGENT` | IT-Team (Warteschlange, interne Notizen, Wissenspflege) |
+| `APPROVER` | Abteilungsleitung (Freigabe Stufe 1) |
+| `MANAGING_DIRECTOR` | Geschäftsführung (Freigabe Stufe 2, zugleich Freigeber:in) |
+| `HR` | Personalabteilung (beobachtet On-/Offboarding) |
+| keine | Mitarbeiter:in |
+
+Vorgesetzte, Abteilung und Funktion kommen nicht aus dem Token. Sie bleiben in der Datenbank (später: Abgleich über Microsoft Graph).
+
+### Einrichtung in Entra (einmalig, im Entra Admin Center)
+1. **App-Registrierung** → *Neue Registrierung*: Name `BrainDesk`, *Nur Konten in diesem Organisationsverzeichnis*,
+   Umleitungs-URI (Plattform **Web**): `https://<host>/auth/callback`.
+2. **Authentifizierung** → zweite Umleitungs-URI `https://<host>/logged-out` (Ziel nach dem Abmelden).
+3. **Zertifikate & Geheimnisse** → *Neuer geheimer Clientschlüssel*. Wert sofort kopieren, **Ablaufdatum notieren**
+   (danach ist keine Anmeldung mehr möglich, bis ein neuer Schlüssel in `deploy/.env` steht).
+4. **App-Rollen** → die vier Rollen aus der Tabelle anlegen (Zulässige Mitgliedstypen: Benutzer/Gruppen, Wert exakt wie oben).
+5. **API-Berechtigungen**: Microsoft Graph, delegiert `openid`, `profile`, `email`, `offline_access`, Administratorzustimmung erteilen.
+6. **Unternehmensanwendungen** → BrainDesk → *Benutzer und Gruppen*: Rollen zuweisen. Optional unter *Eigenschaften*
+   „Zuweisung erforderlich“ = Ja, dann kommen nur zugewiesene Personen (bzw. Gruppen) überhaupt bis zu BrainDesk.
+
+### Einschalten auf dem Server
+In `deploy/.env` (siehe `deploy/.env.example`) eintragen: `ENTRA_TENANT_ID` (Verzeichnis-ID), `ENTRA_CLIENT_ID`
+(Anwendungs-ID), `ENTRA_CLIENT_SECRET`, dann `BRAINDESK_ENTRA_ENABLED=true` und neu starten
+(`docker compose … up -d`). Fehlt ein Wert, bricht der Start mit einer klaren Meldung ab.
+
+Die Basic-Auth-Sperre von Caddy bleibt zunächst davor. Erst wenn die Anmeldung funktioniert, `CADDYFILE=Caddyfile.entra`
+in `deploy/.env` setzen und `docker compose … up -d caddy` ausführen. Dann ist BrainDesk ohne zweites Passwort erreichbar.
+
+Technik: `quarkus-oidc` (`application-type=web-app`), Sitzung als verschlüsseltes Cookie mit ID- und Refresh-Token
+(läuft bei Aktivität weiter), öffentlich nur `/q/health`, `/static/*`, `/logged-out`. HTMX-Anfragen mit abgelaufener
+Sitzung bekommen 499, `app.js` lädt dann die Seite neu und leitet so zur Anmeldung.
 
 ## Sprachen (DE · EN · SL · BS)
 Die Oberfläche gibt es auf Deutsch, Englisch, Slowenisch und Bosnisch. Gewählt wird über den Umschalter in der

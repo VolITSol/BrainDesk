@@ -12,7 +12,7 @@ import java.util.Optional;
 
 /**
  * Development / demo authentication: the user is selected via the user switcher in the navbar
- * and stored in a cookie. Replace with an OIDC based resolver for production.
+ * and stored in a cookie. Only active while Entra ID login is switched off ({@link AuthSettings}).
  */
 @ApplicationScoped
 public class MockUserResolver implements UserResolver {

@@ -1,0 +1,11 @@
+# Ohne Basic-Auth-Sperre: die App verlangt selbst die Anmeldung über Microsoft Entra ID.
+# Aktivieren in deploy/.env:  CADDYFILE=Caddyfile.entra  (erst wenn der Entra-Login getestet ist)
+{$BRAINDESK_HOST} {
+	encode zstd gzip
+
+	reverse_proxy app:8080
+
+	request_body {
+		max_size 30MB
+	}
+}

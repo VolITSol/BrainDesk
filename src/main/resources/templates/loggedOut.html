@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="{i18n:lang.code}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{#if problem}{i18n:t('auth.noAccount.title')}{#else}{i18n:t('auth.loggedOut.title')}{/if} · BrainDesk · ELSTA</title>
+  <link rel="icon" href="/static/favicon.png?v=1" type="image/png">
+  <!-- Ohne Navbar: hier gibt es keinen angemeldeten Benutzer. CD ELSTA: Blau 0/80/160, Arial -->
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8fafc;
+           font-family: Arial, Helvetica, sans-serif; color: #1e293b; }
+    main { width: min(28rem, calc(100% - 32px)); background: #fff; border-top: 4px solid #0050a0;
+           border-radius: 0.5rem; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); padding: 2rem; text-align: center; }
+    img { height: 44px; width: auto; }
+    h1 { font-size: 1.35rem; margin: 1.5rem 0 .5rem; }
+    p { color: #64748b; line-height: 1.5; margin: 0; }
+    a.btn { display: inline-block; margin-top: 1.75rem; background: #0050a0; color: #fff; text-decoration: none;
+            font-weight: bold; font-size: .9rem; padding: .7rem 1.4rem; border-radius: .375rem; }
+    a.btn:hover { background: #003f7f; }
+  </style>
+</head>
+<body>
+<main>
+  <img src="/static/logo-elsta.jpg" alt="ELSTA – Knill Gruppe">
+  {#if problem}
+  <h1>{i18n:t('auth.noAccount.title')}</h1>
+  <p>{problem}</p>
+  <a class="btn" href="/logout">{i18n:t('auth.signOut')}</a>
+  {#else}
+  <h1>{i18n:t('auth.loggedOut.title')}</h1>
+  <p>{i18n:t('auth.loggedOut.text')}</p>
+  <a class="btn" href="/">{i18n:t('auth.signIn')}</a>
+  {/if}
+</main>
+</body>
+</html>

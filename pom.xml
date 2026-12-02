@@ -84,6 +84,12 @@
             <artifactId>quarkus-smallrye-openapi</artifactId>
         </dependency>
 
+        <!-- Anmeldung über Microsoft Entra ID (OpenID Connect), per Konfiguration einschaltbar -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-oidc</artifactId>
+        </dependency>
+
         <!-- AI (LangChain4j) – provider is selected at runtime via braindesk.ai.provider -->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>

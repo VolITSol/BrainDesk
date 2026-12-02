@@ -35,6 +35,17 @@ services:
       BRAINDESK_AI_PROVIDER: ${BRAINDESK_AI_PROVIDER:-openai}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-not-configured}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-not-configured}
+      # Anmeldung über Microsoft Entra ID (Werte nur in deploy/.env, siehe README)
+      BRAINDESK_ENTRA_ENABLED: ${BRAINDESK_ENTRA_ENABLED:-false}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-not-configured}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-not-configured}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-not-configured}
+      BRAINDESK_ENTRA_ROLES: ${BRAINDESK_ENTRA_ROLES:-true}
+      BRAINDESK_ENTRA_AUTO_PROVISION: ${BRAINDESK_ENTRA_AUTO_PROVISION:-true}
+      BRAINDESK_DEFAULT_LOCATION: ${BRAINDESK_DEFAULT_LOCATION:-KAINDORF}
+      # hinter Caddy: https-Redirect-URIs aus X-Forwarded-Proto bilden
+      QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING: "true"
+      QUARKUS_HTTP_PROXY_ALLOW_X_FORWARDED: "true"
     # kein Port-Mapping – nur über Caddy erreichbar
 
   caddy:
@@ -46,10 +57,12 @@ services:
       - "443:443"
     environment:
       BRAINDESK_HOST: ${BRAINDESK_HOST:?BRAINDESK_HOST fehlt}
-      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?BASIC_AUTH_USER fehlt}
-      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?BASIC_AUTH_HASH fehlt}
+      # nur für deploy/Caddyfile (mit Basic-Auth) nötig
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:-}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Caddyfile = mit Basic-Auth-Sperre; Caddyfile.entra = ohne (Anmeldung übernimmt Entra ID)
+      - ./${CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
 

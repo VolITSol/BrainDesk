@@ -36,6 +36,19 @@
     }
   });
 
+  // Entra ID: HTMX requests are marked as JavaScript, so an expired session answers 499 instead of a redirect
+  // to Microsoft (which a background request cannot follow) -> reload the page to sign in again.
+  document.addEventListener('htmx:configRequest', function (e) {
+    e.detail.headers['X-Requested-With'] = 'JavaScript';
+  });
+
+  document.addEventListener('htmx:beforeSwap', function (e) {
+    if (e.detail.xhr && e.detail.xhr.status === 499) {
+      e.detail.shouldSwap = false;
+      window.location.reload();
+    }
+  });
+
   document.addEventListener('htmx:sendError', function () {
     showToast(i18n('offline.title'), i18n('offline.text'));
   });

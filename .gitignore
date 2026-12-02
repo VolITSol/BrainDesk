@@ -13,3 +13,6 @@ deploy/.env
 
 # Embedding-Modell (wird im Docker-Build heruntergeladen)
 models/
+
+# lokale Notizen mit Zugangsdaten
+info_deploymend.txt
