@@ -1,45 +1,71 @@
 {#include base}
-{#title}{i18n:t('kb.title')}{/title}
+{#title}{#if v.space}{v.space.name} · {/if}{i18n:t('kb.title')}{/title}
 {#page}kb{/page}
 {#content}
 <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <p class="text-sm font-semibold text-indigo-600 flex items-center gap-1.5"><i data-lucide="book-open" class="h-4 w-4"></i>{i18n:t('kb.title')}</p>
-      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">{i18n:t('kb.heading')}</h1>
-      <p class="mt-1 text-slate-500">{i18n:t('kb.intro')}</p>
+      <p class="text-sm font-semibold text-indigo-600 flex items-center gap-1.5">
+        <i data-lucide="book-open" class="h-4 w-4"></i>{#if v.space}<a href="/kb" class="hover:underline">{i18n:t('kb.title')}</a> › {v.space.name}{#else}{i18n:t('kb.title')}{/if}
+      </p>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">{#if v.space}{v.space.name}{#else}{i18n:t('kb.heading')}{/if}</h1>
+      <p class="mt-1 text-slate-500">{#if v.space && v.space.description}{v.space.description}{#else}{i18n:t('kb.intro')}{/if}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {#if v.space && inject:access.managerOf(v.space)}
+      <a href="/admin/spaces/{v.space.slug}" class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"><i data-lucide="settings" class="h-4 w-4"></i>{i18n:t('kb.space.manage')}</a>
+      {/if}
+      {#if (v.space && inject:access.editorOf(v.space)) || (!v.space && inject:access.editor)}
+      <a href="/kb/new{#if v.space}?space={v.space.slug}{/if}" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><i data-lucide="plus" class="h-4 w-4"></i>{i18n:t('kb.maintenance.newArticle')}</a>
+      {/if}
     </div>
   </div>
 
   <form class="mt-8" hx-get="/kb/search" hx-target="#kb-results" hx-trigger="input changed delay:300ms from:input[name=q], search from:input[name=q], change from:input[name=category]" hx-push-url="false">
+    {#if v.space}<input type="hidden" name="space" value="{v.space.slug}">{/if}
     <div class="flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500">
       <i data-lucide="search" class="h-5 w-5 text-slate-400"></i>
-      <input type="search" name="q" value="{q}" autocomplete="off" data-search-input autofocus
-             placeholder="{i18n:t('kb.search.placeholder')}"
+      <input type="search" name="q" value="{v.q}" autocomplete="off" data-search-input autofocus
+             placeholder="{#if v.space}{i18n:t('kb.search.placeholderSpace', v.space.name)}{#else}{i18n:t('kb.search.placeholder')}{/if}"
              class="w-full bg-transparent placeholder:text-slate-400 focus:outline-none">
       <i data-lucide="loader-circle" class="htmx-indicator h-5 w-5 text-indigo-500 animate-spin"></i>
     </div>
 
-    <div class="mt-4 flex flex-wrap gap-2">
+    <!-- Spaces -->
+    <div class="mt-4 flex flex-wrap gap-2" aria-label="{i18n:t('kb.spaces')}">
+      <a href="/kb{#if v.q}?q={v.q.urlEncoded}{/if}" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1 transition {#if !v.space}bg-indigo-600 text-white ring-indigo-600{#else}bg-white text-slate-600 ring-slate-200 hover:ring-indigo-300{/if}">
+        <i data-lucide="layout-grid" class="h-4 w-4"></i>{i18n:t('kb.filter.allSpaces')}
+      </a>
+      {#for sc in v.spaces}
+      <a href="/kb?space={sc.space.slug}{#if v.q}&q={v.q.urlEncoded}{/if}" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1 transition {#if v.space && v.space.id == sc.space.id}bg-indigo-600 text-white ring-indigo-600{#else}bg-white text-slate-600 ring-slate-200 hover:ring-indigo-300{/if}">
+        <i data-lucide="{sc.space.icon}" class="h-4 w-4"></i>{sc.space.name}<span class="opacity-60">{sc.count}</span>
+      </a>
+      {/for}
+    </div>
+
+    <!-- Categories of the selected space -->
+    {#if v.space && !v.categories.isEmpty}
+    <div class="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
       <label class="cursor-pointer">
-        <input type="radio" name="category" value="" class="peer sr-only" {#if !category}checked{/if}>
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600 transition">
-          <i data-lucide="layout-grid" class="h-4 w-4"></i>{i18n:t('kb.filter.all')}
+        <input type="radio" name="category" value="" class="peer sr-only" {#if !v.category}checked{/if}>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm text-slate-600 ring-1 ring-slate-200 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:ring-slate-800 transition">
+          {i18n:t('kb.filter.all')}
         </span>
       </label>
-      {#for c in categories}
+      {#for c in v.categories}
       <label class="cursor-pointer">
-        <input type="radio" name="category" value="{c.category.code}" class="peer sr-only" {#if category && category.code == c.category.code}checked{/if}>
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:ring-indigo-600 transition">
-          <i data-lucide="{c.category.icon}" class="h-4 w-4"></i>{c.category.label}<span class="opacity-60">{c.count}</span>
+        <input type="radio" name="category" value="{c.category.code}" class="peer sr-only" {#if v.category && v.category.id == c.category.id}checked{/if}>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm text-slate-600 ring-1 ring-slate-200 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:ring-slate-800 transition">
+          <i data-lucide="{c.category.icon}" class="h-4 w-4"></i>{#if c.category.depth > 0}<span class="opacity-50">{c.category.parent.label} ›</span>{/if}{c.category.label}<span class="opacity-60">{c.count}</span>
         </span>
       </label>
       {/for}
     </div>
+    {/if}
   </form>
 
   <div id="kb-results" class="mt-6">
-    {#include kbResults articles=articles q=q /}
+    {#include kbResults articles=v.articles q=v.q /}
   </div>
 
   <div class="mt-10 rounded-3xl bg-gradient-to-r from-slate-900 to-indigo-900 p-8 text-white flex flex-wrap items-center justify-between gap-6">

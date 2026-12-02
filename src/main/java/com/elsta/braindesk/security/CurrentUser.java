@@ -48,6 +48,12 @@ public class CurrentUser {
     @Inject
     com.elsta.braindesk.knowledge.ArticleHealthService articleHealth;
 
+    @Inject
+    SpaceAccess spaceAccess;
+
+    @Inject
+    com.elsta.braindesk.knowledge.SpaceService spaceService;
+
     public AppUser get() {
         if (user == null) {
             UserResolver resolver = auth.isEntra() ? entraResolver : mockResolver;
@@ -80,10 +86,18 @@ public class CurrentUser {
         return pendingApprovals;
     }
 
-    /** IT only: open article suggestions + articles flagged for review ("Wissenspflege" badge). */
+    /**
+     * Editorial teams: articles in their spaces that need a review, plus (IT editors) open drafts from resolved
+     * tickets – the "Wissenspflege" badge.
+     */
     public long getKbMaintenance() {
         if (kbMaintenance == null) {
-            kbMaintenance = isItAgent() ? kbSuggestions.countOpen() + articleHealth.countNeedingReview() : 0L;
+            var spacesWithEdit = spaceAccess.viewer().spacesWith(com.elsta.braindesk.entity.SpaceRole.EDITOR);
+            long n = articleHealth.countNeedingReview(spacesWithEdit);
+            if (spaceAccess.editorOf(spaceService.itSpace())) {
+                n += kbSuggestions.countOpen();
+            }
+            kbMaintenance = n;
         }
         return kbMaintenance;
     }

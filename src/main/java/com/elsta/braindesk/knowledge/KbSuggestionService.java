@@ -41,6 +41,12 @@ public class KbSuggestionService {
     SemanticSearch search;
 
     @Inject
+    SpaceService spaces;
+
+    @Inject
+    ArticleEditing editing;
+
+    @Inject
     KnowledgeIndexer indexer;
 
     @Inject
@@ -91,7 +97,11 @@ public class KbSuggestionService {
         if (similar.size() + 1 < suggestAfter) {
             return;
         }
-        List<SemanticSearch.ChunkHit> nearest = search.articlesForTicket(t.id, 1);
+        KnowledgeSpace it = spaces.itSpace();
+        if (it == null) {
+            return;
+        }
+        List<SemanticSearch.ChunkHit> nearest = search.articlesForTicket(t.id, it.id, 1);
         if (!nearest.isEmpty() && nearest.get(0).similarity() >= coveredSimilarity) {
             return; // documented already – tickets still arriving are handled by ArticleHealthService
         }
@@ -102,8 +112,11 @@ public class KbSuggestionService {
         cluster.sort(Comparator.comparing(x -> x.createdAt));
 
         KbSuggestion s = new KbSuggestion();
-        s.category = nearest.isEmpty() ? KbCategory.HARDWARE
+        s.category = nearest.isEmpty() ? defaultItCategory(it)
                 : em.find(KnowledgeArticle.class, nearest.get(0).articleId()).category;
+        if (s.category == null) {
+            return; // IT space without categories – nothing to file the draft under
+        }
         s.tickets.addAll(cluster);
         applyRuleDraft(s, cluster);
         em.persist(s);
@@ -246,17 +259,12 @@ public class KbSuggestionService {
 
     /** Publishes the (edited) draft as a new knowledge article. */
     @Transactional
-    public KnowledgeArticle publish(Long id, AppUser by, String title, KbCategory category, String summary,
-                                    String content, String tags) {
+    public KnowledgeArticle publish(Long id, AppUser by, ArticleForm form, com.elsta.braindesk.security.Viewer viewer) {
         KbSuggestion s = get(id);
         if (!s.isOpen()) {
             throw new com.elsta.braindesk.service.WorkflowException(I18n.t("error.kbs.notOpen"));
         }
-        KnowledgeArticle a = new KnowledgeArticle();
-        ArticleEditing.apply(a, title, category, summary, content, tags);
-        a.reviewedAt = LocalDateTime.now();
-        em.persist(a);
-        indexer.indexArticle(a, true);
+        KnowledgeArticle a = editing.apply(new KnowledgeArticle(), form, viewer);
         s.status = KbSuggestion.Status.PUBLISHED;
         s.article = a;
         s.decidedBy = by;
@@ -275,6 +283,13 @@ public class KbSuggestionService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** "Hardware & Drucker" as before, else the first IT category. */
+    private KbCategory defaultItCategory(KnowledgeSpace it) {
+        List<KbCategory> cats = spaces.categories(it.id, true);
+        return cats.stream().filter(c -> "HARDWARE".equals(c.code)).findFirst()
+                .orElse(cats.isEmpty() ? null : cats.get(0));
+    }
 
     private static String oneLine(String s, int max) {
         if (s == null) {

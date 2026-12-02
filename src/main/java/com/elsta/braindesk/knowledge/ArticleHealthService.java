@@ -37,6 +37,9 @@ public class ArticleHealthService {
     @Inject
     SemanticSearch search;
 
+    @Inject
+    SpaceService spaces;
+
     @ConfigProperty(name = "braindesk.kb.review-after", defaultValue = "3")
     int reviewAfter;
 
@@ -89,8 +92,10 @@ public class ArticleHealthService {
             return;
         }
         Set<Long> related = new HashSet<>();
-        if (search.isAvailable()) {
-            search.articlesForTicket(t.id, 3).forEach(h -> related.add(h.articleId()));
+        KnowledgeSpace it = spaces.itSpace();
+        if (search.isAvailable() && it != null) {
+            // tickets go to IT (phase 1): only IT articles can be "read and still opened a ticket"
+            search.articlesForTicket(t.id, it.id, 3).forEach(h -> related.add(h.articleId()));
         }
         for (Object[] v : views) {
             long articleId = ((Number) v[0]).longValue();
@@ -124,18 +129,29 @@ public class ArticleHealthService {
             a.reviewedAt = LocalDateTime.now();
             a.needsReview = false;
             a.reviewReason = null;
+            a.reviewDue = java.time.LocalDate.now().plusMonths(12);
         }
     }
 
-    public List<KnowledgeArticle> needingReview() {
-        return em.createQuery("select a from KnowledgeArticle a where a.needsReview = true order by a.title",
-                KnowledgeArticle.class).getResultList();
+    /** Flagged articles and articles past their review date, in the given spaces (the editor's spaces). */
+    public List<KnowledgeArticle> needingReview(Collection<Long> spaceIds) {
+        if (spaceIds.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("select a from KnowledgeArticle a where a.space.id in :spaces and " + DUE
+                        + " order by a.space.sortOrder, a.title", KnowledgeArticle.class)
+                .setParameter("spaces", spaceIds).setParameter("today", java.time.LocalDate.now()).getResultList();
     }
 
-    public long countNeedingReview() {
-        return em.createQuery("select count(a) from KnowledgeArticle a where a.needsReview = true", Long.class)
-                .getSingleResult();
+    public long countNeedingReview(Collection<Long> spaceIds) {
+        if (spaceIds.isEmpty()) {
+            return 0;
+        }
+        return em.createQuery("select count(a) from KnowledgeArticle a where a.space.id in :spaces and " + DUE, Long.class)
+                .setParameter("spaces", spaceIds).setParameter("today", java.time.LocalDate.now()).getSingleResult();
     }
+
+    private static final String DUE = "(a.needsReview = true or (a.reviewDue is not null and a.reviewDue <= :today))";
 
     /** Signal counts since the last review, per kind. */
     public List<SignalCount> signalCounts(KnowledgeArticle a) {

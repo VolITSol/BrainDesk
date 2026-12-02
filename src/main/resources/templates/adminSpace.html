@@ -1,0 +1,153 @@
+{#include base}
+{#title}{#if v.isNew}{i18n:t('admin.space.new')}{#else}{v.space.name} · {i18n:t('admin.title')}{/if}{/title}
+{#page}admin{/page}
+{#content}
+<div class="mx-auto max-w-5xl px-4 sm:px-6 py-10">
+  <a href="/admin" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('admin.title')}</a>
+
+  <div class="mt-4 flex flex-wrap items-end justify-between gap-4">
+    <h1 class="flex items-center gap-3 text-3xl font-bold tracking-tight text-slate-900">
+      {#if !v.isNew}<span class="grid h-11 w-11 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="{v.space.icon}" class="h-6 w-6"></i></span>{/if}
+      {#if v.isNew}{i18n:t('admin.space.new')}{#else}{v.space.name}{/if}
+    </h1>
+    {#if !v.isNew}
+    <a href="/kb?space={v.space.slug}" class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"><i data-lucide="book-open" class="h-4 w-4"></i>{i18n:t('admin.space.open')}</a>
+    {/if}
+  </div>
+
+  {#if v.error}
+  <div class="mt-6 rounded-2xl bg-rose-50 ring-1 ring-rose-200 px-5 py-3 text-sm text-rose-700">{v.error}</div>
+  {/if}
+
+  <!-- Settings -->
+  <form method="post" action="/admin/spaces" class="mt-6 space-y-5 rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-8">
+    <h2 class="text-lg font-bold text-slate-900">{i18n:t('admin.space.settings')}</h2>
+    {#if !v.isNew}<input type="hidden" name="id" value="{v.space.id}">{/if}
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.space.slug')}</span>
+        {#if v.isNew}
+        <input name="slug" value="{v.space.slug}" required pattern="[a-z0-9][a-z0-9\-]*" maxlength="40" placeholder="qualitaet" class="mt-1 w-full rounded-xl border-0 px-3 py-2 font-mono ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+        <span class="mt-1 block text-xs text-slate-500">{i18n:t('admin.space.slugHint')}</span>
+        {#else}
+        <span class="mt-1 block font-mono text-slate-600">/{v.space.slug}</span>
+        {/if}
+      </label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.icon')}</span>
+        <input name="icon" value="{v.space.icon}" maxlength="40" placeholder="badge-check" class="mt-1 w-full rounded-xl border-0 px-3 py-2 font-mono ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+        <span class="mt-1 block text-xs text-slate-500">{i18n:t('admin.iconHint')}</span>
+      </label>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · Deutsch</span>
+        <input name="nameDe" value="{v.space.nameDe}" required maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · English</span>
+        <input name="nameEn" value="{v.space.nameEn ?: ''}" maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · Slovenščina</span>
+        <input name="nameSl" value="{v.space.nameSl ?: ''}" maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · Bosanski</span>
+        <input name="nameBs" value="{v.space.nameBs ?: ''}" maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.description')} · Deutsch</span>
+        <textarea name="descDe" rows="2" maxlength="400" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.space.descriptionDe ?: ''}</textarea></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.description')} · English</span>
+        <textarea name="descEn" rows="2" maxlength="400" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.space.descriptionEn ?: ''}</textarea></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.description')} · Slovenščina</span>
+        <textarea name="descSl" rows="2" maxlength="400" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.space.descriptionSl ?: ''}</textarea></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.description')} · Bosanski</span>
+        <textarea name="descBs" rows="2" maxlength="400" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.space.descriptionBs ?: ''}</textarea></label>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <label class="block text-sm sm:col-span-2"><span class="font-semibold text-slate-900">{i18n:t('admin.space.defaultVisibility')}</span>
+        <select name="defaultVisibility" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+          {#for vis in v.visibilities}<option value="{vis.code}" {#if v.space.defaultVisibility == vis}selected{/if}>{vis.label} – {vis.hint}</option>{/for}
+        </select></label>
+      {#if v.admin}
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.sortOrder')}</span>
+        <input type="number" name="sortOrder" value="{v.space.sortOrder}" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+      {/if}
+    </div>
+    {#if v.admin}
+    <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="active" {#if v.space.active}checked{/if}> {i18n:t('admin.space.active')}</label>
+    {/if}
+    <div><button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"><i data-lucide="save" class="h-4 w-4"></i>{#if v.isNew}{i18n:t('admin.space.create')}{#else}{i18n:t('kb.edit.save')}{/if}</button></div>
+  </form>
+
+  {#if !v.isNew}
+  <!-- Roles -->
+  <section id="roles" class="mt-8 rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-8">
+    <h2 class="text-lg font-bold text-slate-900">{i18n:t('admin.roles')}</h2>
+    <p class="text-sm text-slate-500">{i18n:t('admin.roles.intro')}</p>
+    {#if v.space.it}<p class="mt-2 rounded-xl bg-slate-50 px-4 py-2 text-xs text-slate-600">{i18n:t('admin.roles.itImplicit')}</p>{/if}
+    <ul class="mt-4 divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200">
+      {#for r in v.roles}
+      <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+        <span class="flex items-center gap-2"><i data-lucide="{#if r.group}users{#else}user{/if}" class="h-4 w-4 text-slate-400"></i><span class="font-medium text-slate-900">{r.principalName}</span></span>
+        <span class="flex items-center gap-3">
+          <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">{r.role.label}</span>
+          <form method="post" action="/admin/spaces/{v.space.slug}/roles/{r.id}/delete">
+            <button type="submit" class="rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50">{i18n:t('admin.remove')}</button>
+          </form>
+        </span>
+      </li>
+      {#else}
+      <li class="px-4 py-4 text-center text-sm text-slate-500">{i18n:t('admin.roles.none')}</li>
+      {/for}
+    </ul>
+    <form method="post" action="/admin/spaces/{v.space.slug}/roles" class="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.roles.who')}</span>
+        <select name="principal" required class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+          {#if !v.groups.isEmpty}
+          <optgroup label="{i18n:t('admin.groups')}">{#for g in v.groups}<option value="g:{g.groupId}">{g.displayName}</option>{/for}</optgroup>
+          {/if}
+          <optgroup label="{i18n:t('admin.people')}">{#for p in v.people}<option value="u:{p.id}">{p.name} · {p.location.label}</option>{/for}</optgroup>
+        </select></label>
+      <label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.roles.role')}</span>
+        <select name="role" required class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+          {#for sr in v.spaceRoles}<option value="{sr.code}">{sr.label} – {sr.hint}</option>{/for}
+        </select></label>
+      <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">{i18n:t('admin.add')}</button>
+    </form>
+  </section>
+
+  <!-- Categories -->
+  <section id="categories" class="mt-8 rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-8">
+    <h2 class="text-lg font-bold text-slate-900">{i18n:t('admin.categories')}</h2>
+    <p class="text-sm text-slate-500">{i18n:t('admin.categories.intro')}</p>
+    <ul class="mt-4 divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200">
+      {#for c in v.categories}
+      <li class="px-4 py-3 text-sm {#if !c.active}opacity-60{/if}">
+        {#if v.editCategory && v.editCategory == c.id}
+        <form method="post" action="/admin/spaces/{v.space.slug}/categories" class="grid gap-3 sm:grid-cols-4">
+          <input type="hidden" name="id" value="{c.id}">
+          {#include adminCategoryFields c=c categories=v.categories /}
+          <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="active" {#if c.active}checked{/if}> {i18n:t('admin.category.active')}</label>
+          <div class="sm:col-span-3 flex items-center gap-2">
+            <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{i18n:t('kb.edit.save')}</button>
+            <a href="/admin/spaces/{v.space.slug}#categories" class="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">{i18n:t('kb.edit.cancel')}</a>
+          </div>
+        </form>
+        {#else}
+        <div class="flex items-center justify-between gap-3">
+          <span class="flex items-center gap-2" style="padding-left: calc({c.depth} * 1.5rem)">
+            <i data-lucide="{c.icon}" class="h-4 w-4 text-slate-400"></i><span class="font-medium text-slate-900">{c.label}</span>
+            {#if !c.active}<span class="text-xs text-slate-500">({i18n:t('admin.inactive')})</span>{/if}
+          </span>
+          <a href="/admin/spaces/{v.space.slug}?category={c.id}#categories" class="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">{i18n:t('kb.article.edit')}</a>
+        </div>
+        {/if}
+      </li>
+      {#else}
+      <li class="px-4 py-4 text-center text-sm text-slate-500">{i18n:t('admin.categories.none')}</li>
+      {/for}
+    </ul>
+    <h3 class="mt-6 text-sm font-semibold text-slate-900">{i18n:t('admin.category.new')}</h3>
+    <form method="post" action="/admin/spaces/{v.space.slug}/categories" class="mt-2 grid gap-3 sm:grid-cols-4">
+      {#include adminCategoryFields c=null categories=v.categories /}
+      <div class="sm:col-span-4"><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">{i18n:t('admin.add')}</button></div>
+    </form>
+  </section>
+  {/if}
+</div>
+{/content}
+{/include}

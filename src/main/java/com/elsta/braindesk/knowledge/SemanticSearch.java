@@ -1,5 +1,7 @@
 package com.elsta.braindesk.knowledge;
 
+import com.elsta.braindesk.entity.Visibility;
+import com.elsta.braindesk.security.VisibilityFilter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -44,8 +46,9 @@ public class SemanticSearch {
     @ConfigProperty(name = "braindesk.semantic.same-problem", defaultValue = "0.90")
     double sameProblem;
 
+    /** @param visibility of the article – confidential sections never go to an external AI service */
     public record ChunkHit(long chunkId, long articleId, String articleTitle, String heading, String content,
-                           double similarity) {
+                           double similarity, Visibility visibility) {
     }
 
     public record TicketHit(long ticketId, double similarity) {
@@ -59,13 +62,16 @@ public class SemanticSearch {
         return sameProblem;
     }
 
-    /** Best matching article sections for a search query (filtered by score and gap to the best hit). */
-    public List<ChunkHit> chunksForQuery(String query, int limit) {
+    /**
+     * Best matching sections the person may read (filtered by score and gap to the best hit).
+     * Visibility is applied before ranking, so restricted sections never influence or appear in results.
+     */
+    public List<ChunkHit> chunksForQuery(String query, int limit, VisibilityFilter f) {
         if (!isAvailable() || query == null || query.isBlank()) {
             return List.of();
         }
         String vector = EmbeddingService.toSql(embeddings.query(query));
-        List<ChunkHit> hits = nearestChunks(vector, limit);
+        List<ChunkHit> hits = nearestChunks(vector, limit, f);
         if (hits.isEmpty()) {
             return hits;
         }
@@ -79,26 +85,31 @@ public class SemanticSearch {
     }
 
     /** Article ids ranked by their best section, for hybrid search. */
-    public List<Long> articlesForQuery(String query, int limit) {
+    public List<Long> articlesForQuery(String query, int limit, VisibilityFilter f) {
         LinkedHashSet<Long> ids = new LinkedHashSet<>();
-        for (ChunkHit h : chunksForQuery(query, limit * 3)) {
+        for (ChunkHit h : chunksForQuery(query, limit * 3, f)) {
             ids.add(h.articleId());
         }
         return ids.stream().limit(limit).toList();
     }
 
-    /** Articles closest to a ticket (best section per article), most similar first. */
-    public List<ChunkHit> articlesForTicket(long ticketId, int limit) {
+    /**
+     * Articles of one space closest to a ticket (best section per article), most similar first. Internal use
+     * (review signals, suggestion coverage) – nothing of this is shown to the ticket's creator.
+     */
+    public List<ChunkHit> articlesForTicket(long ticketId, long spaceId, int limit) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
                         select distinct on (c.article_id) c.id, c.article_id, a.title, c.heading, c.content,
-                               1 - (c.embedding <=> e.embedding) as sim
+                               1 - (c.embedding <=> e.embedding) as sim, a.visibility
                         from kb_chunk c
                         join knowledge_article a on a.id = c.article_id
                         join ticket_embedding e on e.ticket_id = :t
+                        where a.space_id = :space
                         order by c.article_id, c.embedding <=> e.embedding
                         """)
                 .setParameter("t", ticketId)
+                .setParameter("space", spaceId)
                 .getResultList();
         return rows.stream().map(SemanticSearch::toChunk)
                 .sorted(Comparator.comparingDouble(ChunkHit::similarity).reversed())
@@ -148,23 +159,26 @@ public class SemanticSearch {
         return avg == null ? 0 : ((Number) avg).doubleValue();
     }
 
-    private List<ChunkHit> nearestChunks(String vector, int limit) {
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("""
+    private List<ChunkHit> nearestChunks(String vector, int limit, VisibilityFilter f) {
+        jakarta.persistence.Query q = em.createNativeQuery("""
                         select c.id, c.article_id, a.title, c.heading, c.content,
-                               1 - (c.embedding <=> cast(:v as vector)) as sim
+                               1 - (c.embedding <=> cast(:v as vector)) as sim, a.visibility
                         from kb_chunk c join knowledge_article a on a.id = c.article_id
+                        where """ + f.where("a") + """
+
                         order by c.embedding <=> cast(:v as vector)
                         limit :limit
                         """)
                 .setParameter("v", vector)
-                .setParameter("limit", limit)
-                .getResultList();
+                .setParameter("limit", limit);
+        f.bind(q);
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = q.getResultList();
         return rows.stream().map(SemanticSearch::toChunk).toList();
     }
 
     private static ChunkHit toChunk(Object[] r) {
         return new ChunkHit(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), (String) r[2], (String) r[3],
-                (String) r[4], ((Number) r[5]).doubleValue());
+                (String) r[4], ((Number) r[5]).doubleValue(), Visibility.parse((String) r[6]));
     }
 }

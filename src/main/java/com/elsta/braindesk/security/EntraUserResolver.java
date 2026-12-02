@@ -13,9 +13,7 @@ import jakarta.persistence.PersistenceException;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.jboss.logging.Logger;
 
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * Maps the user signed in via Microsoft Entra ID (verified ID token) to a BrainDesk user.
@@ -108,6 +106,9 @@ public class EntraUserResolver implements UserResolver {
         if (c.name != null && !c.name.equals(u.name)) {
             return true;
         }
+        if (c.groups != null && !c.groups.equals(storedGroups(u.id))) {
+            return true;
+        }
         if (!auth.rolesFromToken()) {
             return false;
         }
@@ -118,6 +119,9 @@ public class EntraUserResolver implements UserResolver {
     private void apply(AppUser u, Claims c) {
         if (c.name != null) {
             u.name = c.name;
+        }
+        if (c.groups != null) {
+            syncGroups(u.id, c.groups);
         }
         if (auth.rolesFromToken()) {
             EntraRoles r = c.roles;
@@ -131,6 +135,23 @@ public class EntraUserResolver implements UserResolver {
         }
     }
 
+    /** Entra group memberships of the user as last seen in a token (basis for roles given to groups). */
+    private Set<String> storedGroups(long userId) {
+        return new HashSet<>(users.getEntityManager()
+                .createNativeQuery("select group_id from app_user_group where user_id = :u", String.class)
+                .setParameter("u", userId).getResultList());
+    }
+
+    private void syncGroups(long userId, Set<String> groups) {
+        var em = users.getEntityManager();
+        em.createNativeQuery("delete from app_user_group where user_id = :u").setParameter("u", userId).executeUpdate();
+        for (String g : groups) {
+            em.createNativeQuery("insert into app_user_group (user_id, group_id) values (:u, :g)")
+                    .setParameter("u", userId).setParameter("g", g).executeUpdate();
+        }
+        LOG.debugf("Gruppen von Benutzer #%d abgeglichen: %d", userId, groups.size());
+    }
+
     /** E-mail column is unique: prefer the mail claim, fall back to the UPN if the mail is taken. */
     private String freeEmail(Claims c) {
         String mail = c.email != null ? c.email : c.upn;
@@ -140,10 +161,32 @@ public class EntraUserResolver implements UserResolver {
         return Objects.requireNonNullElse(c.upn, c.oid);
     }
 
-    private record Claims(String oid, String upn, String email, String name, EntraRoles roles) {
+    /** @param groups group object ids from the "groups" claim; null = claim not configured (leave as is) */
+    private record Claims(String oid, String upn, String email, String name, EntraRoles roles, Set<String> groups) {
         static Claims of(JsonWebToken jwt, SecurityIdentity identity) {
             return new Claims(str(jwt, "oid"), str(jwt, "preferred_username"), str(jwt, "email"),
-                    str(jwt, "name"), EntraRoles.from(identity.getRoles()));
+                    str(jwt, "name"), EntraRoles.from(identity.getRoles()), groups(jwt));
+        }
+
+        private static Set<String> groups(JsonWebToken jwt) {
+            Object v = jwt.getClaim("groups");
+            if (v == null) {
+                Object names = jwt.getClaim("_claim_names");
+                if (names != null && names.toString().contains("groups")) {
+                    // more than 200 groups: Entra sends a Graph link instead of the list
+                    LOG.warnf("Token von %s enthält zu viele Gruppen (Gruppen-Überschreitung) – in Entra "
+                            + "\"Der Anwendung zugewiesene Gruppen\" als Gruppenanspruch einstellen", str(jwt, "preferred_username"));
+                }
+                return null;
+            }
+            Set<String> out = new TreeSet<>();
+            if (v instanceof jakarta.json.JsonArray arr) {
+                arr.forEach(x -> out.add((x instanceof jakarta.json.JsonString js ? js.getString() : x.toString())
+                        .toLowerCase(Locale.ROOT)));
+            } else if (v instanceof Collection<?> col) {
+                col.forEach(x -> out.add(String.valueOf(x).toLowerCase(Locale.ROOT)));
+            }
+            return out;
         }
 
         private static String str(JsonWebToken jwt, String claim) {

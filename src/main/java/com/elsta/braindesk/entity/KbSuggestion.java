@@ -27,8 +27,8 @@ public class KbSuggestion extends PanacheEntityBase {
     @Column(nullable = false, length = 200)
     public String title;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 40)
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
+    @JoinColumn(name = "category_id")
     public KbCategory category;
 
     @Column(length = 400)

@@ -60,6 +60,9 @@ public class TicketResource {
     KnowledgeService knowledge;
 
     @Inject
+    com.elsta.braindesk.security.SpaceAccess spaceAccess;
+
+    @Inject
     MarkdownRenderer markdown;
 
     @Inject
@@ -132,7 +135,7 @@ public class TicketResource {
     @GET
     @Path("deflect")
     public TemplateInstance deflect(@RestQuery String title, @RestQuery String description) {
-        return Templates.deflection(knowledge.suggest(title, description));
+        return Templates.deflection(knowledge.suggest(title, description, spaceAccess.filter()));
     }
 
     @POST

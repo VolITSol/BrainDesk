@@ -25,7 +25,8 @@
         <span class="block font-semibold text-slate-900">{a.title}</span>
         <span class="block text-sm text-slate-500 mt-0.5">{a.summary}</span>
         <span class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-          <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-600">{a.category.label}</span>
+          <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-600">{a.space.name} › {a.category.label}</span>
+          {#if a.restricted}<span class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800 ring-1 ring-amber-200" title="{a.visibility.hint}"><i data-lucide="{a.visibility.icon}" class="h-3 w-3"></i>{a.visibility.label}</span>{/if}
           <span>{i18n:t('kb.views', a.viewCount)}</span><span>·</span><span>{i18n:t('kb.updated', a.updatedAt.date)}</span>
         </span>
       </span>

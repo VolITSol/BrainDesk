@@ -19,14 +19,27 @@ public final class Views {
     public record CategoryCount(KbCategory category, long count) {
     }
 
+    @TemplateData
+    public record SpaceCount(KnowledgeSpace space, long count) {
+    }
+
+    /** Knowledge base start / space page: spaces, the selected space's categories and the hits. */
+    @TemplateData
+    public record KbIndexView(List<SpaceCount> spaces, KnowledgeSpace space, List<CategoryCount> categories,
+                              KbCategory category, List<KnowledgeArticle> articles, String q) {
+    }
+
     /**
      * Article editor. {@code suggestion != null}: publishing a draft proposed from resolved tickets;
-     * otherwise {@code id == null} creates a new article, else edits one.
+     * otherwise {@code form.id == null} creates a new article, else edits one.
+     *
+     * @param categories categories of all spaces the editor may write in, tree order per space
      */
     @TemplateData
-    public record KbEditView(Long id, com.elsta.braindesk.entity.KbSuggestion suggestion, String title,
-                             KbCategory category, String summary, String content, String tags, String error,
-                             KbCategory[] categories) {
+    public record KbEditView(com.elsta.braindesk.knowledge.ArticleForm form,
+                             com.elsta.braindesk.entity.KbSuggestion suggestion, String error,
+                             List<KbCategory> categories, List<AppUser> people, List<EntraGroup> groups,
+                             Visibility[] visibilities, Location[] locations) {
     }
 
     @TemplateData
@@ -35,9 +48,24 @@ public final class Views {
                                 List<com.elsta.braindesk.knowledge.ArticleHealthService.TicketRef> tickets) {
     }
 
+    /** @param itEditor drafts from resolved tickets are only shown to the IT editorial team */
     @TemplateData
     public record KbMaintenanceView(List<com.elsta.braindesk.entity.KbSuggestion> suggestions,
-                                    List<ArticleReview> reviews, boolean semanticAvailable) {
+                                    List<ArticleReview> reviews, boolean semanticAvailable, boolean itEditor,
+                                    List<KnowledgeSpace> spaces) {
+    }
+
+    /** Administration overview: spaces the person may manage and (platform admins) the Entra groups. */
+    @TemplateData
+    public record AdminView(List<KnowledgeSpace> spaces, List<EntraGroup> groups, boolean admin, String error) {
+    }
+
+    /** One space's settings, roles and categories. */
+    @TemplateData
+    public record AdminSpaceView(KnowledgeSpace space, boolean isNew, List<SpaceRoleAssignment> roles,
+                                 List<KbCategory> categories, List<AppUser> people, List<EntraGroup> groups,
+                                 SpaceRole[] spaceRoles, Visibility[] visibilities, boolean admin, String error,
+                                 Long editCategory) {
     }
 
     @TemplateData
@@ -49,7 +77,7 @@ public final class Views {
 
     @TemplateData
     public record HomeView(AppUser user, List<Ticket> myOpen, List<KnowledgeArticle> popular,
-                           List<CategoryCount> categories, List<Ticket> pendingApprovals, ItStats itStats,
+                           List<SpaceCount> spaces, List<Ticket> pendingApprovals, ItStats itStats,
                            List<Ticket> itQueue) {
     }
 

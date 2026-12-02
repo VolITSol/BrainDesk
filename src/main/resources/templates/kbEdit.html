@@ -1,12 +1,12 @@
 {#include base}
-{#title}{#if v.suggestion}{i18n:t('kb.edit.suggestionTitle')}{#else if v.id}{i18n:t('kb.edit.editTitle')}{#else}{i18n:t('kb.edit.newTitle')}{/if}{/title}
+{#title}{#if v.suggestion}{i18n:t('kb.edit.suggestionTitle')}{#else if v.form.id}{i18n:t('kb.edit.editTitle')}{#else}{i18n:t('kb.edit.newTitle')}{/if}{/title}
 {#page}kbm{/page}
 {#content}
 <div class="mx-auto max-w-4xl px-4 sm:px-6 py-10">
-  <a href="{#if v.id}/kb/{v.id}{#else}/kb/maintenance{/if}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('kb.edit.back')}</a>
+  <a href="{#if v.form.id}/kb/{v.form.id}{#else}/kb/maintenance{/if}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left" class="h-4 w-4"></i>{i18n:t('kb.edit.back')}</a>
 
   <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-900">
-    {#if v.suggestion}{i18n:t('kb.edit.suggestionTitle')}{#else if v.id}{i18n:t('kb.edit.editTitle')}{#else}{i18n:t('kb.edit.newTitle')}{/if}
+    {#if v.suggestion}{i18n:t('kb.edit.suggestionTitle')}{#else if v.form.id}{i18n:t('kb.edit.editTitle')}{#else}{i18n:t('kb.edit.newTitle')}{/if}
   </h1>
 
   {#if v.suggestion}
@@ -26,10 +26,10 @@
   {/if}
 
   <form method="post" action="{#if v.suggestion}/kb/suggestions/{v.suggestion.id}/publish{#else}/kb/save{/if}" class="mt-6 space-y-5 rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-8">
-    {#if v.id}<input type="hidden" name="id" value="{v.id}">{/if}
+    {#if v.form.id}<input type="hidden" name="id" value="{v.form.id}">{/if}
     <div>
       <label class="block text-sm font-semibold text-slate-900" for="kb-title">{i18n:t('kb.edit.field.title')}</label>
-      <input id="kb-title" name="title" value="{v.title}" required maxlength="200"
+      <input id="kb-title" name="title" value="{v.form.title}" required maxlength="200"
              class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
     </div>
     <div class="grid gap-5 sm:grid-cols-2">
@@ -37,32 +37,83 @@
         <label class="block text-sm font-semibold text-slate-900" for="kb-category">{i18n:t('kb.edit.field.category')}</label>
         <select id="kb-category" name="category" required class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
           {#for c in v.categories}
-          <option value="{c}" {#if v.category && v.category == c}selected{/if}>{c.label}</option>
+          <option value="{c.id}" {#if v.form.categoryId && v.form.categoryId == c.id}selected{/if}>{c.space.name} › {c.path}{#if !c.active} ({i18n:t('admin.inactive')}){/if}</option>
           {/for}
         </select>
       </div>
       <div>
         <label class="block text-sm font-semibold text-slate-900" for="kb-tags">{i18n:t('kb.edit.field.tags')}</label>
-        <input id="kb-tags" name="tags" value="{v.tags}" maxlength="400" placeholder="{i18n:t('kb.edit.field.tagsHint')}"
+        <input id="kb-tags" name="tags" value="{v.form.tags}" maxlength="400" placeholder="{i18n:t('kb.edit.field.tagsHint')}"
                class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
       </div>
     </div>
     <div>
       <label class="block text-sm font-semibold text-slate-900" for="kb-summary">{i18n:t('kb.edit.field.summary')}</label>
-      <input id="kb-summary" name="summary" value="{v.summary}" maxlength="400"
+      <input id="kb-summary" name="summary" value="{v.form.summary}" maxlength="400"
              class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
     </div>
     <div>
       <label class="block text-sm font-semibold text-slate-900" for="kb-content">{i18n:t('kb.edit.field.content')}</label>
       <p class="text-xs text-slate-500">{i18n:t('kb.edit.field.contentHint')}</p>
       <textarea id="kb-content" name="content" rows="20" required
-                class="mt-1.5 w-full rounded-xl border-0 px-4 py-3 font-mono text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.content}</textarea>
+                class="mt-1.5 w-full rounded-xl border-0 px-4 py-3 font-mono text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">{v.form.content}</textarea>
+    </div>
+
+    <!-- Who may read it -->
+    <fieldset data-visibility-field>
+      <legend class="block text-sm font-semibold text-slate-900">{i18n:t('kb.edit.field.visibility')}</legend>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        {#for vis in v.visibilities}
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl px-4 py-3 ring-1 ring-slate-200 has-[:checked]:ring-2 has-[:checked]:ring-indigo-500">
+          <input type="radio" name="visibility" value="{vis.code}" class="mt-1" {#if v.form.isVisibility(vis.code)}checked{/if}>
+          <span><span class="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><i data-lucide="{vis.icon}" class="h-4 w-4"></i>{vis.label}</span>
+            <span class="block text-xs text-slate-500">{vis.hint}</span></span>
+        </label>
+        {/for}
+      </div>
+      <div data-show-for="LOCATION" class="mt-3 flex flex-wrap gap-2" {#if !v.form.isVisibility('LOCATION')}hidden{/if}>
+        {#for l in v.locations}
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm ring-1 ring-slate-200 has-[:checked]:bg-indigo-50 has-[:checked]:ring-indigo-400">
+          <input type="checkbox" name="locations" value="{l.code}" {#if v.form.hasLocation(l.code)}checked{/if}>{l.label}
+        </label>
+        {/for}
+      </div>
+      <div data-show-for="CONFIDENTIAL" class="mt-3" {#if !v.form.isVisibility('CONFIDENTIAL')}hidden{/if}>
+        <label class="block text-sm font-semibold text-slate-900" for="kb-readers">{i18n:t('kb.edit.field.readers')}</label>
+        <p class="text-xs text-slate-500">{i18n:t('kb.edit.field.readersHint')}</p>
+        <select id="kb-readers" name="readers" multiple size="8" class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+          {#if !v.groups.isEmpty}
+          <optgroup label="{i18n:t('admin.groups')}">
+            {#for g in v.groups}<option value="g:{g.groupId}" {#if v.form.hasGroup(g.groupId)}selected{/if}>{g.displayName}</option>{/for}
+          </optgroup>
+          {/if}
+          <optgroup label="{i18n:t('admin.people')}">
+            {#for p in v.people}<option value="u:{p.id}" {#if v.form.hasUser(p.id)}selected{/if}>{p.name} · {p.location.label}</option>{/for}
+          </optgroup>
+        </select>
+      </div>
+    </fieldset>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label class="block text-sm font-semibold text-slate-900" for="kb-owner">{i18n:t('kb.edit.field.owner')}</label>
+        <select id="kb-owner" name="owner" class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+          <option value="">{i18n:t('kb.info.none')}</option>
+          {#for p in v.people}<option value="{p.id}" {#if v.form.ownerId && v.form.ownerId == p.id}selected{/if}>{p.name}</option>{/for}
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-slate-900" for="kb-review">{i18n:t('kb.edit.field.reviewDue')}</label>
+        <input id="kb-review" type="date" name="reviewDue" value="{v.form.reviewDue}"
+               class="mt-1.5 w-full rounded-xl border-0 px-4 py-2.5 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+        <p class="mt-1 text-xs text-slate-500">{i18n:t('kb.edit.field.reviewDueHint')}</p>
+      </div>
     </div>
     <div class="flex flex-wrap items-center gap-3">
       <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
         <i data-lucide="{#if v.suggestion}send{#else}save{/if}" class="h-4 w-4"></i>{#if v.suggestion}{i18n:t('kb.edit.publish')}{#else}{i18n:t('kb.edit.save')}{/if}
       </button>
-      <a href="{#if v.id}/kb/{v.id}{#else}/kb/maintenance{/if}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">{i18n:t('kb.edit.cancel')}</a>
+      <a href="{#if v.form.id}/kb/{v.form.id}{#else}/kb/maintenance{/if}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">{i18n:t('kb.edit.cancel')}</a>
     </div>
   </form>
 
@@ -74,5 +125,15 @@
   </form>
   {/if}
 </div>
+<script>
+  // show the location / reader pickers only for the matching visibility
+  document.querySelectorAll('[data-visibility-field] input[name=visibility]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      document.querySelectorAll('[data-show-for]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-show-for') !== r.value;
+      });
+    });
+  });
+</script>
 {/content}
 {/include}

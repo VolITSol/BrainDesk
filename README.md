@@ -132,6 +132,10 @@ Vorgesetzte, Abteilung und Funktion kommen nicht aus dem Token. Sie bleiben in d
 5. **API-Berechtigungen**: Microsoft Graph, delegiert `openid`, `profile`, `email`, `offline_access`, Administratorzustimmung erteilen.
 6. **Unternehmensanwendungen** → BrainDesk → *Benutzer und Gruppen*: Rollen zuweisen. Optional unter *Eigenschaften*
    „Zuweisung erforderlich“ = Ja, dann kommen nur zugewiesene Personen (bzw. Gruppen) überhaupt bis zu BrainDesk.
+7. **Token-Konfiguration** → *Gruppenanspruch hinzufügen* → **Der Anwendung zugewiesene Gruppen**, im ID-Token
+   *Gruppen-ID*. Diese Gruppen BrainDesk unter *Unternehmensanwendungen → Benutzer und Gruppen* zuweisen.
+   Nur so bleibt der Anspruch klein (bei über 200 Gruppen schickt Entra sonst keine Gruppen mehr mit, BrainDesk
+   warnt dann im Log). Die Mitgliedschaften werden bei jeder Anmeldung übernommen.
 
 ### Einschalten auf dem Server
 In `deploy/.env` (siehe `deploy/.env.example`) eintragen: `ENTRA_TENANT_ID` (Verzeichnis-ID), `ENTRA_CLIENT_ID`
@@ -144,6 +148,35 @@ in `deploy/.env` setzen und `docker compose … up -d caddy` ausführen. Dann is
 Technik: `quarkus-oidc` (`application-type=web-app`), Sitzung als verschlüsseltes Cookie mit ID- und Refresh-Token
 (läuft bei Aktivität weiter), öffentlich nur `/q/health`, `/static/*`, `/logged-out`. HTMX-Anfragen mit abgelaufener
 Sitzung bekommen 499, `app.js` lädt dann die Seite neu und leitet so zur Anmeldung.
+
+## Wissensräume, Rollen und Sichtbarkeit
+Wissen ist in **Wissensräume** gegliedert (z. B. *IT*, *Qualität*), jeder mit eigenen, verschachtelbaren Kategorien.
+Räume, Kategorien und Rollen pflegt man unter **Verwaltung** (`/admin`), nicht im Code.
+
+| Rolle im Raum | darf |
+|---|---|
+| Mitglied | liest Inhalte mit Sichtbarkeit „Wissensraum“ |
+| Redaktion | schreibt und pflegt Artikel, sieht alles im Raum |
+| Bearbeitung | bearbeitet Anfragen an den Bereich (ab Phase 2) |
+| Verantwortung | wie Redaktion, dazu Rollen, Kategorien und Texte des Raums |
+
+Rollen bekommen Personen oder **Entra-Gruppen**. Gruppen registriert ein Admin mit Objekt-ID unter `/admin`;
+wer drin ist, kommt bei der Anmeldung aus dem Gruppenanspruch (siehe Entra, Schritt 7). IT-Agenten sind
+Plattform-Admins (Räume anlegen, Gruppen registrieren, jeden Raum verwalten) und automatisch Verantwortliche
+und Bearbeiter des Raums *IT*. Eingeschränkte Inhalte anderer Räume lesen sie damit **nicht**.
+
+| Sichtbarkeit | lesen dürfen |
+|---|---|
+| Intern | alle Mitarbeitenden der ELSTA Gruppe |
+| Standort | Mitarbeitende der gewählten Standorte |
+| Wissensraum | Mitglieder (und alle anderen Rollen) des Raums |
+| Vertraulich | nur benannte Personen und Gruppen; **wird nie an die KI geschickt** (Antwort dann als Zitat) |
+
+Die Redaktion eines Raums sieht immer alles darin. Die Regel steht zweimal im Code und muss gleich bleiben:
+`Viewer.canRead` (Java, mit `ViewerTest`) und `VisibilityFilter` (SQL für Listen, Volltext- und Vektorsuche).
+Sie gilt in Liste, Suche, Antwort, Ticket-Vorschlägen und API. Nicht lesbare Artikel liefern 404.
+Jeder Artikel hat eine verantwortliche Person und ein Prüfdatum (Standard: 12 Monate). Ist es erreicht,
+steht er in der Wissenspflege der Redaktion.
 
 ## Sprachen (DE · EN · SL · BS)
 Die Oberfläche gibt es auf Deutsch, Englisch, Slowenisch und Bosnisch. Gewählt wird über den Umschalter in der
@@ -181,7 +214,9 @@ Docker-Build heruntergeladen (`Dockerfile`, Stage `model`, SHA-256 geprüft). F�
 |---|---|
 | `/` | Portal-Hub |
 | `/kb`, `/kb/{id}`, `/kb/answer?q=` | Wissensdatenbank, Antwort mit Quellen |
-| `/kb/maintenance`, `/kb/new`, `/kb/{id}/edit`, `/kb/suggestions/{id}` | Wissenspflege (nur IT) |
+| `/kb?space=<slug>` | Wissensraum |
+| `/kb/maintenance`, `/kb/new`, `/kb/{id}/edit`, `/kb/suggestions/{id}` | Wissenspflege (Redaktion; Vorschläge aus Tickets: IT) |
+| `/admin`, `/admin/spaces/{slug}` | Wissensräume, Rollen, Kategorien, Entra-Gruppen |
 | `/tickets/new?type=INCIDENT\|SERVICE_REQUEST`, `/ideas/new` | Neue Anfragen |
 | `/tickets`, `/tickets/{id}` | Liste / IT-Warteschlange, Detail (Timeline + Stepper + Lastenheft) |
 | `/approvals` | Meine Freigaben |
@@ -192,7 +227,7 @@ Docker-Build heruntergeladen (`Dockerfile`, Stage `model`, SHA-256 geprüft). F�
 ```bash
 ./mvnw test
 ```
-Unit-Tests für die Workflow-State-Machine und den Fallback-KI-Agenten.
+Unit-Tests für die Workflow-State-Machine, den Fallback-KI-Agenten, die Entra-Rollen und die Sichtbarkeitsregeln (`ViewerTest`).
 
 ## Deployment
 ```bash

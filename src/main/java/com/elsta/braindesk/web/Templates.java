@@ -1,6 +1,5 @@
 package com.elsta.braindesk.web;
 
-import com.elsta.braindesk.entity.KbCategory;
 import com.elsta.braindesk.entity.KnowledgeArticle;
 import com.elsta.braindesk.entity.Ticket;
 import com.elsta.braindesk.entity.TicketType;
@@ -21,12 +20,12 @@ public class Templates {
     /** Standalone page without navbar: signed out ({@code problem} null) or no usable account. */
     public static native TemplateInstance loggedOut(String problem);
 
-    public static native TemplateInstance kbIndex(List<KnowledgeArticle> articles, String q, KbCategory category,
-                                                  List<Views.CategoryCount> categories);
+    public static native TemplateInstance kbIndex(Views.KbIndexView v);
 
     public static native TemplateInstance kbResults(List<KnowledgeArticle> articles, String q);
 
-    public static native TemplateInstance kbArticle(KnowledgeArticle article, String html, List<KnowledgeArticle> related);
+    public static native TemplateInstance kbArticle(KnowledgeArticle article, String html, List<KnowledgeArticle> related,
+                                                    List<com.elsta.braindesk.entity.ArticleAccess> acl);
 
     public static native TemplateInstance kbHelpful(int count);
 
@@ -37,6 +36,10 @@ public class Templates {
     public static native TemplateInstance kbEdit(Views.KbEditView v);
 
     public static native TemplateInstance kbMaintenance(Views.KbMaintenanceView v);
+
+    public static native TemplateInstance admin(Views.AdminView v);
+
+    public static native TemplateInstance adminSpace(Views.AdminSpaceView v);
 
     public static native TemplateInstance ticketNew(TicketType type, String error, String title, String description,
                                                     String justification, RequestCategory[] categories,

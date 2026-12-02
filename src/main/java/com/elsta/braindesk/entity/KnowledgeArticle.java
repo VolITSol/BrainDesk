@@ -4,6 +4,7 @@ import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import io.quarkus.qute.TemplateData;
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -20,9 +21,30 @@ public class KnowledgeArticle extends PanacheEntityBase {
     @Column(nullable = false, length = 200)
     public String title;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 40)
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
+    @JoinColumn(name = "space_id")
+    public KnowledgeSpace space;
+
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
+    @JoinColumn(name = "category_id")
     public KbCategory category;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    public Visibility visibility = Visibility.INTERNAL;
+
+    /** Location names, comma separated (visibility LOCATION). */
+    @Column(name = "visible_locations", length = 200)
+    public String visibleLocations;
+
+    /** Responsible person who keeps the article current. */
+    @ManyToOne
+    @JoinColumn(name = "owner_id")
+    public AppUser owner;
+
+    /** Date by which the owner should confirm the article is still correct. */
+    @Column(name = "review_due")
+    public LocalDate reviewDue;
 
     @Column(length = 400)
     public String summary;
@@ -67,6 +89,33 @@ public class KnowledgeArticle extends PanacheEntityBase {
             return List.of();
         }
         return Arrays.stream(reviewReason.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+    }
+
+    public List<Location> getLocations() {
+        return parseLocations(visibleLocations);
+    }
+
+    public static List<Location> parseLocations(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(csv.split(",")).map(String::trim).filter(x -> !x.isEmpty())
+                .map(x -> {
+                    try {
+                        return Location.valueOf(x);
+                    } catch (IllegalArgumentException e) {
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull).distinct().toList();
+    }
+
+    public boolean isReviewOverdue() {
+        return reviewDue != null && !reviewDue.isAfter(LocalDate.now());
+    }
+
+    public boolean isRestricted() {
+        return visibility != Visibility.INTERNAL;
     }
 
     public List<String> getTagList() {

@@ -30,9 +30,9 @@
     </div>
 
     <div class="mt-5 flex flex-wrap justify-center gap-2">
-      {#for c in v.categories}
-      <a href="/kb?category={c.category.code}" class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 hover:ring-indigo-300 hover:text-indigo-700 transition">
-        <i data-lucide="{c.category.icon}" class="h-4 w-4"></i>{c.category.label}<span class="text-slate-400">{c.count}</span>
+      {#for sc in v.spaces}
+      <a href="/kb?space={sc.space.slug}" class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 hover:ring-indigo-300 hover:text-indigo-700 transition">
+        <i data-lucide="{sc.space.icon}" class="h-4 w-4"></i>{sc.space.name}<span class="text-slate-400">{sc.count}</span>
       </a>
       {/for}
     </div>
@@ -155,7 +155,7 @@
             <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="{a.category.icon}" class="h-4.5 w-4.5"></i></span>
             <span class="min-w-0">
               <span class="block font-medium text-slate-900 truncate">{a.title}</span>
-              <span class="block text-xs text-slate-500 mt-0.5">{a.category.label} · {i18n:t('home.popular.stats', a.viewCount, a.helpfulCount)}</span>
+              <span class="block text-xs text-slate-500 mt-0.5">{a.space.name} › {a.category.label} · {i18n:t('home.popular.stats', a.viewCount, a.helpfulCount)}</span>
             </span>
           </a>
         </li>

@@ -1,0 +1,19 @@
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.category.parent')}</span>
+  <select name="parent" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500">
+    <option value="">{i18n:t('admin.category.noParent')}</option>
+    {#for p in categories}
+    {#if c && p.id == c.id}{#else}<option value="{p.id}" {#if c && c.parent && c.parent.id == p.id}selected{/if}>{p.path}</option>{/if}
+    {/for}
+  </select></label>
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · Deutsch</span>
+  <input name="nameDe" value="{#if c}{c.nameDe}{/if}" required maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.icon')}</span>
+  <input name="icon" value="{#if c}{c.icon}{#else}folder{/if}" maxlength="40" class="mt-1 w-full rounded-xl border-0 px-3 py-2 font-mono ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.sortOrder')}</span>
+  <input type="number" name="sortOrder" value="{#if c}{c.sortOrder}{#else}100{/if}" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · English</span>
+  <input name="nameEn" value="{#if c}{c.nameEn ?: ''}{/if}" maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · Slovenščina</span>
+  <input name="nameSl" value="{#if c}{c.nameSl ?: ''}{/if}" maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>
+<label class="block text-sm"><span class="font-semibold text-slate-900">{i18n:t('admin.name')} · Bosanski</span>
+  <input name="nameBs" value="{#if c}{c.nameBs ?: ''}{/if}" maxlength="120" class="mt-1 w-full rounded-xl border-0 px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500"></label>

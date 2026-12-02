@@ -1,22 +1,25 @@
 package com.elsta.braindesk.service;
 
 import com.elsta.braindesk.entity.AppUser;
-import com.elsta.braindesk.entity.KbCategory;
 import com.elsta.braindesk.entity.KnowledgeArticle;
 import com.elsta.braindesk.i18n.I18n;
+import com.elsta.braindesk.knowledge.ArticleEditing;
+import com.elsta.braindesk.knowledge.ArticleForm;
 import com.elsta.braindesk.knowledge.ArticleHealthService;
-import com.elsta.braindesk.knowledge.KnowledgeIndexer;
 import com.elsta.braindesk.knowledge.SemanticSearch;
 import com.elsta.braindesk.repository.KnowledgeArticleRepository;
+import com.elsta.braindesk.repository.KnowledgeArticleRepository.Scope;
+import com.elsta.braindesk.security.Viewer;
+import com.elsta.braindesk.security.VisibilityFilter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 import org.jboss.logging.Logger;
 
-import java.time.LocalDateTime;
 import java.util.*;
 
+/** Searching, reading and saving articles. Every method that returns articles to a person takes their filter. */
 @ApplicationScoped
 public class KnowledgeService {
 
@@ -29,42 +32,47 @@ public class KnowledgeService {
     SemanticSearch semantic;
 
     @Inject
-    KnowledgeIndexer indexer;
+    ArticleHealthService health;
 
     @Inject
-    ArticleHealthService health;
+    ArticleEditing editing;
 
     /**
      * Hybrid search: PostgreSQL full text (exact words, German stemming) merged with semantic search
      * (meaning, works across languages) via reciprocal rank fusion.
      */
-    public List<KnowledgeArticle> search(String q, KbCategory category) {
-        List<KnowledgeArticle> fullText = articles.search(q, category, true, 20);
+    public List<KnowledgeArticle> search(String q, Scope scope, VisibilityFilter f) {
+        List<KnowledgeArticle> fullText = articles.search(q, scope, f, true, 20);
         if (q == null || q.isBlank()) {
             return fullText;
         }
-        return merge(fullText, semanticArticles(q, 20, category), 20);
+        return merge(fullText, semanticArticles(q, 20, scope, f), 20);
     }
 
     /** Smart deflection: finds articles that might solve the problem the user is currently typing. */
-    public List<KnowledgeArticle> suggest(String title, String description) {
+    public List<KnowledgeArticle> suggest(String title, String description, VisibilityFilter f) {
         String text = ((title == null ? "" : title) + " " + (description == null ? "" : description)).trim();
         if (text.length() < 4) {
             return List.of();
         }
-        return merge(articles.search(text, null, false, 3), semanticArticles(text, 3, null), 3);
+        return merge(articles.search(text, Scope.ALL, f, false, 3), semanticArticles(text, 3, Scope.ALL, f), 3);
     }
 
-    public List<KnowledgeArticle> popular(int limit) {
-        return articles.popular(limit);
+    public List<KnowledgeArticle> popular(VisibilityFilter f, int limit) {
+        return articles.listVisible(Scope.ALL, f, limit);
     }
 
-    public Map<KbCategory, Long> categoryCounts() {
-        return articles.countByCategory();
+    public Map<Long, Long> spaceCounts(VisibilityFilter f) {
+        return articles.countBySpace(f);
     }
 
+    public Map<Long, Long> categoryCounts(long spaceId, VisibilityFilter f) {
+        return articles.countByCategory(spaceId, f);
+    }
+
+    /** Loads an article without a permission check – callers check with {@code SpaceAccess}. */
     public KnowledgeArticle get(Long id) {
-        KnowledgeArticle a = articles.findById(id);
+        KnowledgeArticle a = id == null ? null : articles.findById(id);
         if (a == null) {
             throw new NotFoundException(I18n.t("error.article.notFound"));
         }
@@ -72,11 +80,10 @@ public class KnowledgeService {
     }
 
     @Transactional
-    public KnowledgeArticle view(Long id, AppUser reader) {
-        KnowledgeArticle a = get(id);
-        articles.incrementViews(id);
+    public KnowledgeArticle view(KnowledgeArticle a, AppUser reader) {
+        articles.incrementViews(a.id);
         a.viewCount++;
-        health.recordView(id, reader);
+        health.recordView(a.id, reader);
         return a;
     }
 
@@ -88,42 +95,41 @@ public class KnowledgeService {
         return a.helpfulCount;
     }
 
-    public List<KnowledgeArticle> related(KnowledgeArticle a) {
-        return articles.byCategory(a.category).stream().filter(o -> !o.id.equals(a.id)).limit(3).toList();
+    public List<KnowledgeArticle> related(KnowledgeArticle a, VisibilityFilter f) {
+        return articles.listVisible(new Scope(a.space.id, List.of(a.category.id)), f, 4).stream()
+                .filter(o -> !o.id.equals(a.id)).limit(3).toList();
     }
 
-    /** Creates (id == null) or updates an article; editing counts as review. */
+    /** Creates (form.id == null) or updates an article; editing counts as review. */
     @Transactional
-    public KnowledgeArticle save(Long id, String title, KbCategory category, String summary, String content, String tags) {
-        KnowledgeArticle a = id == null ? new KnowledgeArticle() : get(id);
-        com.elsta.braindesk.knowledge.ArticleEditing.apply(a, title, category, summary, content, tags);
-        a.reviewedAt = LocalDateTime.now();
-        a.needsReview = false;
-        a.reviewReason = null;
-        if (id == null) {
-            articles.persist(a);
-        }
-        indexer.indexArticle(a, true);
+    public KnowledgeArticle save(ArticleForm form, Viewer viewer) {
+        KnowledgeArticle a = form.id() == null ? new KnowledgeArticle() : get(form.id());
+        editing.apply(a, form, viewer);
         health.evaluate(a);
         return a;
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private List<KnowledgeArticle> semanticArticles(String text, int limit, KbCategory category) {
+    private List<KnowledgeArticle> semanticArticles(String text, int limit, Scope scope, VisibilityFilter f) {
         try {
             List<KnowledgeArticle> result = new ArrayList<>();
-            for (Long id : semantic.articlesForQuery(text, limit)) {
+            for (Long id : semantic.articlesForQuery(text, limit * (scope.spaceId() == null ? 1 : 3), f)) {
                 KnowledgeArticle a = articles.findById(id);
-                if (a != null && (category == null || a.category == category)) {
+                if (a != null && inScope(a, scope)) {
                     result.add(a);
                 }
             }
-            return result;
+            return result.stream().limit(limit).toList();
         } catch (RuntimeException e) {
             LOG.warn("Semantic search failed – using full text results only", e);
             return List.of();
         }
+    }
+
+    private static boolean inScope(KnowledgeArticle a, Scope s) {
+        return (s.spaceId() == null || s.spaceId().equals(a.space.id))
+                && (s.categoryIds() == null || s.categoryIds().isEmpty() || s.categoryIds().contains(a.category.id));
     }
 
     /** Reciprocal rank fusion of two ranked lists. */

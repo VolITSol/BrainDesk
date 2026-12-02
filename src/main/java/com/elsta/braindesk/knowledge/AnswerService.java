@@ -1,7 +1,9 @@
 package com.elsta.braindesk.knowledge;
 
 import com.elsta.braindesk.ai.LlmText;
+import com.elsta.braindesk.entity.Visibility;
 import com.elsta.braindesk.i18n.I18n;
+import com.elsta.braindesk.security.VisibilityFilter;
 import com.elsta.braindesk.service.MarkdownRenderer;
 import io.quarkus.qute.TemplateData;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,6 +18,9 @@ import java.util.regex.Pattern;
  * "Antworten statt Trefferlisten": answers a search question from the best matching article sections.
  * With an LLM the answer is written in the reader's language with numbered source references;
  * without one the best section is shown as an extract (always with sources).
+ * <p>
+ * Only sections the person may read are considered. Sections of confidential articles are never sent to the
+ * external AI service; if nothing else matches, the answer is the quoted section instead.
  */
 @ApplicationScoped
 public class AnswerService {
@@ -24,7 +29,7 @@ public class AnswerService {
     private static final Pattern CITATION = Pattern.compile("\\[(\\d)]");
 
     private static final String SYSTEM = """
-            Du bist der Wissens-Assistent im IT-Portal BrainDesk der Firma ELSTA.
+            Du bist der Wissens-Assistent im Wissensportal BrainDesk der ELSTA Gruppe.
             Beantworte die Frage der Mitarbeiterin / des Mitarbeiters ausschließlich mit Hilfe der nummerierten
             Auszüge aus der Wissensdatenbank. Regeln:
             - Kurz und konkret: höchstens 6 Sätze oder eine kurze nummerierte Schrittfolge (Markdown).
@@ -53,17 +58,19 @@ public class AnswerService {
     }
 
     /** @return null if nothing relevant was found */
-    public Answer answer(String question) {
+    public Answer answer(String question, VisibilityFilter f) {
         if (question == null || question.trim().length() < 3 || !search.isAvailable()) {
             return null;
         }
-        List<SemanticSearch.ChunkHit> hits = search.chunksForQuery(question, 8).stream().limit(4).toList();
+        List<SemanticSearch.ChunkHit> hits = search.chunksForQuery(question, 8, f).stream().limit(4).toList();
         if (hits.isEmpty()) {
             return null;
         }
-        if (llm.isLive()) {
+        List<SemanticSearch.ChunkHit> shareable = hits.stream()
+                .filter(h -> h.visibility() != Visibility.CONFIDENTIAL).toList();
+        if (llm.isLive() && !shareable.isEmpty()) {
             try {
-                Answer a = llmAnswer(question, hits);
+                Answer a = llmAnswer(question, shareable);
                 if (a != null) {
                     return a;
                 }

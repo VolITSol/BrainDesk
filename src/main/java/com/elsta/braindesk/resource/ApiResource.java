@@ -41,6 +41,9 @@ public class ApiResource {
     @Inject
     AccessPolicy policy;
 
+    @Inject
+    com.elsta.braindesk.security.SpaceAccess spaceAccess;
+
     public record TicketDto(String ticketNumber, String type, String status, String priority, String title,
                             String location, String creator, String approver, String assignee,
                             String aiStructuredSpec, LocalDateTime createdAt, LocalDateTime updatedAt) {
@@ -51,9 +54,9 @@ public class ApiResource {
         }
     }
 
-    public record ArticleDto(Long id, String title, String category, String summary, String url) {
+    public record ArticleDto(Long id, String title, String space, String category, String summary, String url) {
         static ArticleDto of(KnowledgeArticle a) {
-            return new ArticleDto(a.id, a.title, a.category.name(), a.summary, "/kb/" + a.id);
+            return new ArticleDto(a.id, a.title, a.space.slug, a.category.getLabel(), a.summary, "/kb/" + a.id);
         }
     }
 
@@ -68,8 +71,9 @@ public class ApiResource {
 
     @GET
     @Path("kb/search")
-    @Operation(summary = "Volltextsuche in der Wissensdatenbank")
+    @Operation(summary = "Suche in allen Wissensbereichen (nur Artikel, die die angemeldete Person lesen darf)")
     public List<ArticleDto> searchKb(@RestQuery String q) {
-        return knowledge.search(q, null).stream().map(ArticleDto::of).toList();
+        return knowledge.search(q, com.elsta.braindesk.repository.KnowledgeArticleRepository.Scope.ALL,
+                spaceAccess.filter()).stream().map(ArticleDto::of).toList();
     }
 }

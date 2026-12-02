@@ -26,6 +26,11 @@ public class TemplateExtensions {
         return dt == null ? "" : (I18n.lang() == Lang.EN ? DATE_EN : DATE).format(dt);
     }
 
+    /** A plain date, e.g. a review due date: {@code {article.reviewDue.dateOnly}}. */
+    static String dateOnly(java.time.LocalDate d) {
+        return d == null ? "" : (I18n.lang() == Lang.EN ? DATE_EN : DATE).format(d);
+    }
+
     static String iso(LocalDateTime dt) {
         return dt == null ? "" : dt.toString();
     }

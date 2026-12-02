@@ -43,12 +43,20 @@ public class PortalResource {
     @Inject
     AuthSettings auth;
 
+    @Inject
+    com.elsta.braindesk.security.SpaceAccess spaceAccess;
+
+    @Inject
+    com.elsta.braindesk.knowledge.SpaceService spaces;
+
     @GET
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance home() {
         AppUser me = currentUser.get();
-        List<Views.CategoryCount> categories = knowledge.categoryCounts().entrySet().stream()
-                .map(e -> new Views.CategoryCount(e.getKey(), e.getValue())).toList();
+        Map<Long, Long> counts = knowledge.spaceCounts(spaceAccess.filter());
+        List<Views.SpaceCount> spaceList = spaces.listActive().stream()
+                .filter(s -> counts.getOrDefault(s.id, 0L) > 0)
+                .map(s -> new Views.SpaceCount(s, counts.get(s.id))).toList();
 
         List<Ticket> pending = me.role == Role.APPROVER ? tickets.pendingApprovalsFor(me) : List.of();
         Views.ItStats stats = null;
@@ -62,8 +70,8 @@ public class PortalResource {
                     List.of(TicketStatus.OPEN, TicketStatus.APPROVED, TicketStatus.IN_PROGRESS),
                     null, null, null, null)).stream().limit(6).toList();
         }
-        return Templates.home(new Views.HomeView(me, tickets.listByCreator(me, true, 6), knowledge.popular(5),
-                categories, pending, stats, queue));
+        return Templates.home(new Views.HomeView(me, tickets.listByCreator(me, true, 6), knowledge.popular(spaceAccess.filter(), 5),
+                spaceList, pending, stats, queue));
     }
 
     /** Language switcher: remembers the choice in a cookie for one year. */
