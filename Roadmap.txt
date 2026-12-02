@@ -1,0 +1,47 @@
+BrainDesk hat schon die richtige Grundidee: erst Wissen anbieten, dann ein Ticket aufmachen, und ein KI-Agent strukturiert Change Requests. Für 2030 würde ich vor allem eins ändern: Das Tool sollte nicht mehr in erster Linie Tickets verwalten, sondern Probleme lösen. Tickets wären dann nur noch das Protokoll dessen, was passiert ist. Konkret:
+
+1. Agenten, die Probleme selbst lösen
+
+- Selbst handeln statt nur vorschlagen: Passwort zurücksetzen, Postfach-Berechtigung vergeben, Software auf ein Gerät verteilen, VPN-Profil reparieren. Der Agent erledigt das selbst über Entra ID, Intune oder SAP. Das Ticket entsteht automatisch und ist sofort gelöst.
+- Freigabe abhängig vom Risiko: Einfache Aktionen laufen sofort. Kritische Aktionen holen per Klick die Freigabe der Führungskraft ein, so wie euer heutiger Freigabe-Workflow, nur ausgelöst vom Agenten.
+- Kein Ausführen ohne Nachvollziehbarkeit: Jede Aktion des Agenten wird protokolliert und lässt sich rückgängig machen. Das ist die Voraussetzung dafür, dass die IT dem Agenten vertraut.
+
+2. Wissen, das sich selbst pflegt
+
+- Artikel entstehen aus gelösten Tickets: Wenn Lukas ein Problem zum dritten Mal löst, schlägt das System einen KB-Artikel vor und schreibt den Entwurf gleich mit.
+- Veraltetes Wissen erkennen: Artikel, die nicht mehr helfen, werden markiert. Das erkennt man daran, dass trotz Lesen ein Ticket folgt oder dass Screenshots nicht mehr zur aktuellen Version passen.
+- Antworten statt Trefferlisten: Die Suche liefert eine zusammengefasste Antwort mit Quellenangaben statt einer Liste von Treffern. PostgreSQL mit pgvector reicht dafür, ihr braucht keine eigene Infrastruktur.
+
+3. Mehrsprachigkeit von Anfang an
+
+Bei fünf Standorten in AT, DE und BA ist das für euch der größte Hebel:
+- Emir schreibt Bosnisch, Lukas liest Deutsch, und die Antwort geht wieder auf Bosnisch zurück. Übersetzt wird automatisch, das Original bleibt sichtbar.
+- KB-Artikel gibt es in jeder Sprache, gepflegt wird aber nur eine Quelle.
+
+4. Neue Eingabewege
+
+- Sprache: Problem im Werk ins Handy diktieren, mit Foto oder Video von Maschine oder Bildschirm. Euer Vision-Agent für Skizzen ist dafür schon die Grundlage.
+- Teams und Outlook als Hauptkanal: Die meisten Leute öffnen kein Portal. BrainDesk sollte dort erreichbar sein, wo sie ohnehin arbeiten.
+- MCP-Schnittstelle: Andere KI-Assistenten im Unternehmen, etwa Copilot oder Claude, können BrainDesk direkt abfragen und Tickets anlegen.
+
+5. Probleme erkennen, bevor sie gemeldet werden
+
+- Muster erkennen: Wenn in Dessau drei ähnliche Tickets in 20 Minuten eingehen, legt das System automatisch einen Major Incident an, und alle Betroffenen werden verknüpft und informiert.
+- Monitoring anbinden: Monitoring-Daten fließen ein, und Tickets entstehen automatisch, bevor ein Mensch etwas meldet: „Dein Laptop-Akku ist fast hinüber, Ersatz ist bestellt.“
+- Change Requests bewerten: Der Agent bewertet Ideen nicht nur, sondern findet auch Duplikate und ähnliche Ideen an anderen Standorten.
+
+6. Grundlagen, die 2030 selbstverständlich sind
+
+- SSO und Datenschutz: SSO über Entra ID, Rollen pro Standort, Löschfristen nach DSGVO.
+- EU AI Act: Es muss klar gekennzeichnet sein, was die KI entschieden hat, und ein Mensch muss jederzeit übernehmen können.
+- Messung: Gemessen wird, wie viele Probleme ohne Mensch gelöst wurden und wie lange das gedauert hat. Die reine Ticketzahl ist dann keine sinnvolle Kennzahl mehr.
+
+Meine Reihenfolge für BrainDesk
+
+1. Entra ID statt Mock-Auth, ohne das geht nichts produktiv.
+2. Mehrsprachigkeit, weil sie bei euch sofort den größten Nutzen bringt.
+3. Teams-Integration, damit das Tool überhaupt genutzt wird.
+4. KB-Artikel automatisch aus gelösten Tickets.
+5. Erste selbst ausgeführte Agenten-Aktionen, angefangen mit Passwort-Reset und Berechtigungen.
+
+Wenn du willst, skizziere ich einen dieser Punkte konkret für eure Quarkus-Architektur, zum Beispiel Entra ID oder die semantische Suche mit pgvector.
