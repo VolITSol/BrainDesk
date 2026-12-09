@@ -209,6 +209,37 @@ Docker-Build heruntergeladen (`Dockerfile`, Stage `model`, SHA-256 geprüft). F�
   setzt die Markierung zurück.
 - Schwellen in `application.properties` (`braindesk.semantic.*`, `braindesk.kb.*`).
 
+## MCP-Schnittstelle für andere KI-Assistenten
+Copilot, Claude, Claude Code und andere KI-Assistenten im Unternehmen können BrainDesk über das
+[Model Context Protocol](https://modelcontextprotocol.io) direkt nutzen – immer **im Namen einer Person und mit
+genau deren Rechten**.
+
+- **Endpunkt:** `https://<host>/mcp` (Streamable HTTP).
+- **Anmeldung:** persönlicher Zugangsschlüssel im Header `Authorization: Bearer bd_…`. Jede Person erstellt und
+  widerruft ihre Schlüssel selbst unter **Zugang für KI-Assistenten** (`/account/tokens`, Stecker-Symbol in der
+  Navbar): Bezeichnung, *nur lesen* oder *lesen und schreiben*, Laufzeit 30/90/365 Tage, höchstens 10 aktive.
+  Gespeichert wird nur der SHA-256-Hash; der Schlüssel wird einmal angezeigt. Ein Schlüssel kann keine weiteren
+  Schlüssel erstellen. Derselbe Schlüssel gilt auch für die JSON-API (`/api/v1/...`).
+- **Werkzeuge:**
+
+  | Werkzeug | Zweck | Recht |
+  |---|---|---|
+  | `search_knowledge` | passende Abschnitte und Artikel (Volltext + semantisch, sprachübergreifend) | lesen |
+  | `get_article` | ganzer Artikel als Markdown | lesen |
+  | `list_my_tickets`, `get_ticket` | eigene / beobachtete Tickets mit öffentlichem Verlauf | lesen |
+  | `create_ticket` | Störung oder Service-Anfrage („Sonstiges“, mit Begründung → Freigabe) | schreiben |
+  | `add_comment` | Kommentar, z. B. Antwort auf Rückfragen des KI-Agenten | schreiben |
+  | `submit_idea` | Idee / Change Request – der BrainDesk-KI-Agent bewertet sie wie im Portal | schreiben |
+- **Datenschutz und EU AI Act:** Vertrauliche Artikel und interne IT-Notizen gehen nie an einen Assistenten (auch
+  nicht über die API mit Schlüssel). Alles, was ein Assistent anlegt oder kommentiert, steht im Verlauf als
+  „Angelegt über den KI-Assistenten „…“ im Auftrag von …“.
+- **Sprache** der Antworten: die Sprache, in der die Person den Schlüssel erstellt hat.
+- **Einrichten**, z. B. in Claude Code:
+  `claude mcp add --transport http braindesk https://<host>/mcp --header "Authorization: Bearer bd_…"`
+- **Server:** Caddy lässt `/mcp` ohne Basic-Auth durch (der Authorization-Header gehört dort dem Schlüssel).
+  `BRAINDESK_PUBLIC_URL` (in `docker-compose.prod.yml` aus `BRAINDESK_HOST` gesetzt) macht die Links in den
+  Antworten absolut.
+
 ## Endpunkte
 | Pfad | Zweck |
 |---|---|
@@ -220,6 +251,8 @@ Docker-Build heruntergeladen (`Dockerfile`, Stage `model`, SHA-256 geprüft). F�
 | `/tickets/new?type=INCIDENT\|SERVICE_REQUEST`, `/ideas/new` | Neue Anfragen |
 | `/tickets`, `/tickets/{id}` | Liste / IT-Warteschlange, Detail (Timeline + Stepper + Lastenheft) |
 | `/approvals` | Meine Freigaben |
+| `/account/tokens` | Zugang für KI-Assistenten (persönliche Zugangsschlüssel) |
+| `/mcp` | MCP-Schnittstelle (nur mit Zugangsschlüssel) |
 | `/api/v1/...` | JSON-API (Swagger: `/q/swagger-ui`) |
 | `/q/health` | Health-Checks |
 
@@ -227,7 +260,7 @@ Docker-Build heruntergeladen (`Dockerfile`, Stage `model`, SHA-256 geprüft). F�
 ```bash
 ./mvnw test
 ```
-Unit-Tests für die Workflow-State-Machine, den Fallback-KI-Agenten, die Entra-Rollen und die Sichtbarkeitsregeln (`ViewerTest`).
+Unit-Tests für die Workflow-State-Machine, den Fallback-KI-Agenten, die Entra-Rollen, die Sichtbarkeitsregeln (`ViewerTest`) und die Zugangsschlüssel (`ApiTokensTest`).
 
 ## Deployment
 ```bash

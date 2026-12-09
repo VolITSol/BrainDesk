@@ -175,6 +175,12 @@
           </label>
         </form>
 
+        <!-- Personal access tokens for other AI assistants (MCP) -->
+        <a href="/account/tokens" data-nav="tokens" class="inline-flex items-center rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+           title="{i18n:t('tokens.title')}" aria-label="{i18n:t('tokens.title')}">
+          <i data-lucide="plug-zap" class="h-4 w-4"></i>
+        </a>
+
         {#if inject:authSettings.mock}
         <!-- Demo user switcher (Mock-Auth, without Entra ID) -->
         <form method="post" action="/switch-user" class="flex items-center gap-2" title="{i18n:t('nav.switchUserTitle')}">

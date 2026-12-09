@@ -1,0 +1,130 @@
+{#include base}
+{#title}{i18n:t('tokens.title')}{/title}
+{#page}tokens{/page}
+{#content}
+<div class="mx-auto max-w-5xl px-4 sm:px-6 py-10">
+  <div class="flex items-center gap-4">
+    <span class="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-indigo-500/30"><i data-lucide="plug-zap" class="h-7 w-7"></i></span>
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">{i18n:t('tokens.title')}</h1>
+      <p class="text-slate-500">{i18n:t('tokens.intro')}</p>
+    </div>
+  </div>
+
+  {#if v.newToken}
+  <!-- shown exactly once -->
+  <section class="mt-8 rounded-3xl bg-emerald-50 ring-1 ring-emerald-200 p-6">
+    <p class="flex items-center gap-2 font-semibold text-emerald-900"><i data-lucide="key-round" class="h-5 w-5"></i>{i18n:t('tokens.created', v.created.name)}</p>
+    <p class="mt-1 text-sm text-emerald-800">{i18n:t('tokens.copyNow')}</p>
+    <div class="mt-4 flex flex-col sm:flex-row gap-2">
+      <input id="new-token" readonly value="{v.newToken}" onclick="this.select()"
+             class="flex-1 rounded-xl border border-emerald-300 bg-white px-4 py-2.5 font-mono text-sm text-slate-900">
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('new-token').value);this.querySelector('span').textContent='{i18n:t('tokens.copied')}'"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+        <i data-lucide="copy" class="h-4 w-4"></i><span>{i18n:t('tokens.copy')}</span>
+      </button>
+    </div>
+  </section>
+  {/if}
+
+  <section class="mt-8 grid gap-6 lg:grid-cols-5">
+    <!-- create -->
+    <form method="post" action="/account/tokens" class="lg:col-span-2 rounded-3xl bg-white ring-1 ring-slate-200 p-6 shadow-sm space-y-4">
+      <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900"><i data-lucide="plus" class="h-5 w-5 text-indigo-600"></i>{i18n:t('tokens.new')}</h2>
+      {#if v.error}
+      <p class="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800 ring-1 ring-rose-200">{v.error}</p>
+      {/if}
+      <label class="block">
+        <span class="text-sm font-semibold text-slate-700">{i18n:t('tokens.name')}</span>
+        <input name="name" required maxlength="80" value="{v.name}" placeholder="{i18n:t('tokens.name.placeholder')}"
+               class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </label>
+      <fieldset>
+        <legend class="text-sm font-semibold text-slate-700">{i18n:t('tokens.access')}</legend>
+        <label class="mt-2 flex items-start gap-3 rounded-xl ring-1 ring-slate-200 px-4 py-3 cursor-pointer has-[:checked]:ring-indigo-500 has-[:checked]:bg-indigo-50">
+          <input type="radio" name="access" value="read" checked class="mt-1">
+          <span><span class="block text-sm font-semibold text-slate-800">{i18n:t('tokens.access.read')}</span>
+            <span class="block text-xs text-slate-500">{i18n:t('tokens.access.readHint')}</span></span>
+        </label>
+        <label class="mt-2 flex items-start gap-3 rounded-xl ring-1 ring-slate-200 px-4 py-3 cursor-pointer has-[:checked]:ring-indigo-500 has-[:checked]:bg-indigo-50">
+          <input type="radio" name="access" value="write" class="mt-1">
+          <span><span class="block text-sm font-semibold text-slate-800">{i18n:t('tokens.access.write')}</span>
+            <span class="block text-xs text-slate-500">{i18n:t('tokens.access.writeHint')}</span></span>
+        </label>
+      </fieldset>
+      <label class="block">
+        <span class="text-sm font-semibold text-slate-700">{i18n:t('tokens.lifetime')}</span>
+        <select name="days" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          {#for d in v.lifetimes}
+          <option value="{d}" {#if d == 90}selected{/if}>{i18n:t('tokens.days', d)}</option>
+          {/for}
+        </select>
+      </label>
+      <button class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"><i data-lucide="key-round" class="h-4 w-4"></i>{i18n:t('tokens.create')}</button>
+      <p class="text-xs text-slate-500">{i18n:t('tokens.safety')}</p>
+    </form>
+
+    <!-- setup -->
+    <div class="lg:col-span-3 rounded-3xl bg-white ring-1 ring-slate-200 p-6 shadow-sm">
+      <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900"><i data-lucide="book-open-check" class="h-5 w-5 text-indigo-600"></i>{i18n:t('tokens.setup')}</h2>
+      <p class="mt-2 text-sm text-slate-600">{i18n:t('tokens.setup.intro')}</p>
+      <dl class="mt-4 space-y-3 text-sm">
+        <div>
+          <dt class="font-semibold text-slate-700">{i18n:t('tokens.setup.url')}</dt>
+          <dd class="mt-1"><code class="block rounded-lg bg-slate-100 px-3 py-2 font-mono text-slate-800 break-all">{v.mcpUrl}</code></dd>
+        </div>
+        <div>
+          <dt class="font-semibold text-slate-700">{i18n:t('tokens.setup.header')}</dt>
+          <dd class="mt-1"><code class="block rounded-lg bg-slate-100 px-3 py-2 font-mono text-slate-800 break-all">Authorization: Bearer {#if v.newToken}{v.newToken}{#else}bd_…{/if}</code></dd>
+        </div>
+        <div>
+          <dt class="font-semibold text-slate-700">Claude Code</dt>
+          <dd class="mt-1"><code class="block rounded-lg bg-slate-100 px-3 py-2 font-mono text-slate-800 break-all">claude mcp add --transport http braindesk {v.mcpUrl} --header "Authorization: Bearer {#if v.newToken}{v.newToken}{#else}bd_…{/if}"</code></dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-sm text-slate-600">{i18n:t('tokens.setup.tools')}</p>
+      <ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-slate-600">
+        <li class="flex items-center gap-2"><i data-lucide="search" class="h-4 w-4 text-slate-400"></i>{i18n:t('tokens.tool.search')}</li>
+        <li class="flex items-center gap-2"><i data-lucide="ticket" class="h-4 w-4 text-slate-400"></i>{i18n:t('tokens.tool.tickets')}</li>
+        <li class="flex items-center gap-2"><i data-lucide="pen-line" class="h-4 w-4 text-slate-400"></i>{i18n:t('tokens.tool.create')}</li>
+        <li class="flex items-center gap-2"><i data-lucide="sparkles" class="h-4 w-4 text-slate-400"></i>{i18n:t('tokens.tool.idea')}</li>
+      </ul>
+      <p class="mt-4 rounded-xl bg-violet-50 px-4 py-3 text-xs text-violet-800 ring-1 ring-violet-200">{i18n:t('tokens.setup.privacy')}</p>
+    </div>
+  </section>
+
+  <!-- list -->
+  <h2 class="mt-10 text-lg font-bold text-slate-900">{i18n:t('tokens.list')}</h2>
+  {#if v.tokens.isEmpty}
+  <p class="mt-4 rounded-2xl bg-white ring-1 ring-slate-200 p-6 text-center text-sm text-slate-500">{i18n:t('tokens.none')}</p>
+  {#else}
+  <ul class="mt-4 space-y-3">
+    {#for t in v.tokens}
+    <li class="rounded-2xl bg-white ring-1 ring-slate-200 p-5 flex flex-wrap items-center justify-between gap-4 {#if !t.active}opacity-60{/if}">
+      <div class="min-w-0">
+        <p class="font-semibold text-slate-900">{t.name}
+          {#if t.canWrite}
+          <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{i18n:t('tokens.access.write')}</span>
+          {#else}
+          <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{i18n:t('tokens.access.read')}</span>
+          {/if}
+          {#if t.revoked}
+          <span class="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800">{i18n:t('tokens.revoked')}</span>
+          {#else if t.expired}
+          <span class="ml-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800">{i18n:t('tokens.expired')}</span>
+          {/if}
+        </p>
+        <p class="mt-0.5 text-xs text-slate-500"><span class="font-mono">{t.tokenPrefix}…</span> · {i18n:t('tokens.createdAt')} {t.createdAt.date} · {i18n:t('tokens.expiresAt')} {t.expiresAt.date} · {#if t.lastUsedAt}{i18n:t('tokens.lastUsed')} {t.lastUsedAt.ago}{#else}{i18n:t('tokens.neverUsed')}{/if}</p>
+      </div>
+      {#if t.active}
+      <form method="post" action="/account/tokens/{t.id}/revoke">
+        <button class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"><i data-lucide="ban" class="h-4 w-4"></i>{i18n:t('tokens.revoke')}</button>
+      </form>
+      {/if}
+    </li>
+    {/for}
+  </ul>
+  {/if}
+</div>
+{/content}
+{/include}

@@ -6,7 +6,7 @@
 
     <groupId>com.elsta</groupId>
     <artifactId>braindesk</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <name>BrainDesk – ELSTA Ticket &amp; Knowledge Portal</name>
 
     <properties>
@@ -34,6 +34,13 @@
             <dependency>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>quarkus-langchain4j-bom</artifactId>
+                <version>${quarkus.platform.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>${quarkus.platform.group-id}</groupId>
+                <artifactId>quarkus-mcp-server-bom</artifactId>
                 <version>${quarkus.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
@@ -103,6 +110,12 @@
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-embeddings</artifactId>
+        </dependency>
+
+        <!-- MCP-Schnittstelle: andere KI-Assistenten (Copilot, Claude …) fragen BrainDesk direkt ab -->
+        <dependency>
+            <groupId>io.quarkiverse.mcp</groupId>
+            <artifactId>quarkus-mcp-server-http</artifactId>
         </dependency>
 
         <!-- Markdown rendering for the knowledge base -->

@@ -58,6 +58,8 @@ public class Templates {
 
     public static native TemplateInstance approvals(Views.ApprovalsView v);
 
+    public static native TemplateInstance accessTokens(Views.AccessTokensView v);
+
     public static native TemplateInstance approvalDecided(Ticket t);
 
     public static native TemplateInstance error(int status, String title, String message);

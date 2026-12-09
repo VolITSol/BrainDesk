@@ -184,4 +184,13 @@ public final class Views {
             default -> s.getLabel();
         };
     }
+
+    /**
+     * "Zugang für KI-Assistenten": the person's access tokens; {@code newToken} is the clear-text token right after
+     * creating it (shown exactly once).
+     */
+    @TemplateData
+    public record AccessTokensView(List<ApiToken> tokens, ApiToken created, String newToken, String error,
+                                   String name, String mcpUrl, List<Integer> lifetimes) {
+    }
 }

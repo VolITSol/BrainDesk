@@ -21,7 +21,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Read-only JSON API for integrations (Teams bots, dashboards, Power Automate …).
+ * Read-only JSON API for integrations (Teams bots, dashboards, Power Automate …). Authentication: browser session
+ * or a personal access token ({@code Authorization: Bearer bd_…}, see {@code /account/tokens}).
  * Documented via OpenAPI at {@code /q/swagger-ui}.
  */
 @Path("/api/v1")
@@ -73,7 +74,11 @@ public class ApiResource {
     @Path("kb/search")
     @Operation(summary = "Suche in allen Wissensbereichen (nur Artikel, die die angemeldete Person lesen darf)")
     public List<ArticleDto> searchKb(@RestQuery String q) {
-        return knowledge.search(q, com.elsta.braindesk.repository.KnowledgeArticleRepository.Scope.ALL,
-                spaceAccess.filter()).stream().map(ArticleDto::of).toList();
+        // with a personal access token the caller is an AI assistant or integration: never confidential articles
+        var filter = currentUser.viaToken()
+                ? com.elsta.braindesk.security.VisibilityFilter.forAssistant(spaceAccess.viewer())
+                : spaceAccess.filter();
+        return knowledge.search(q, com.elsta.braindesk.repository.KnowledgeArticleRepository.Scope.ALL, filter)
+                .stream().map(ArticleDto::of).toList();
     }
 }

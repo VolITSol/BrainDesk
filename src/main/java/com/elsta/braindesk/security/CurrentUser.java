@@ -54,13 +54,45 @@ public class CurrentUser {
     @Inject
     com.elsta.braindesk.knowledge.SpaceService spaceService;
 
+    @Inject
+    io.quarkus.security.identity.SecurityIdentity identity;
+
     public AppUser get() {
+        if (user == null && viaToken()) {
+            // personal access token (MCP / API): the token decides who is acting – never the cookie / session
+            AppUser u = users.findById((Long) identity.getAttribute(ApiTokenAuthMechanism.ATTR_USER_ID));
+            if (u == null || !u.active) {
+                throw new NotAuthorizedException(I18n.t("error.user.notLoggedIn"), "Bearer");
+            }
+            user = u;
+        }
         if (user == null) {
             UserResolver resolver = auth.isEntra() ? entraResolver : mockResolver;
             user = resolver.resolve(request)
                     .orElseThrow(() -> new NotAuthorizedException(I18n.t("error.user.notLoggedIn"), "Bearer"));
         }
         return user;
+    }
+
+    /** Is the request authenticated with a personal access token (another AI assistant or an integration)? */
+    public boolean viaToken() {
+        return identity != null && !identity.isAnonymous()
+                && identity.getAttribute(ApiTokenAuthMechanism.ATTR_USER_ID) != null;
+    }
+
+    /** With a token: may the assistant create tickets and comment, or only read? */
+    public boolean tokenCanWrite() {
+        return viaToken() && Boolean.TRUE.equals(identity.getAttribute(ApiTokenAuthMechanism.ATTR_CAN_WRITE));
+    }
+
+    /** Name the person gave the token (e.g. "Claude Desktop"), null without token. */
+    public String tokenName() {
+        return viaToken() ? identity.getAttribute(ApiTokenAuthMechanism.ATTR_TOKEN_NAME) : null;
+    }
+
+    /** Language chosen when the token was created, null without token. */
+    public com.elsta.braindesk.i18n.Lang tokenLang() {
+        return viaToken() ? com.elsta.braindesk.i18n.Lang.parse(identity.getAttribute(ApiTokenAuthMechanism.ATTR_LANG)) : null;
     }
 
     public AppUser getUser() {

@@ -18,8 +18,22 @@ public final class VisibilityFilter {
     private final List<String> groups;
     private final String locationLike;
     private final long userId;
+    private final boolean excludeConfidential;
 
     public VisibilityFilter(Viewer v) {
+        this(v, false);
+    }
+
+    /**
+     * For other AI assistants (MCP): what the person may read, but never confidential articles –
+     * their content must not leave BrainDesk towards an AI service.
+     */
+    public static VisibilityFilter forAssistant(Viewer v) {
+        return new VisibilityFilter(v, true);
+    }
+
+    private VisibilityFilter(Viewer v, boolean excludeConfidential) {
+        this.excludeConfidential = excludeConfidential;
         // never empty: "IN ()" is invalid SQL
         this.editorSpaces = orSentinel(new ArrayList<>(v.spacesWith(SpaceRole.EDITOR)), -1L);
         this.memberSpaces = orSentinel(new ArrayList<>(v.spacesWith(SpaceRole.MEMBER)), -1L);
@@ -30,12 +44,16 @@ public final class VisibilityFilter {
 
     /** Condition for the article table alias {@code a}, in parentheses. */
     public String where(String a) {
-        return "(" + a + ".space_id IN (:vf_edit)"
+        return "(" + (excludeConfidential ? a + ".visibility <> 'CONFIDENTIAL' AND (" : "(") + a + ".space_id IN (:vf_edit)"
                 + " OR " + a + ".visibility = 'INTERNAL'"
                 + " OR (" + a + ".visibility = 'LOCATION' AND (',' || coalesce(" + a + ".visible_locations, '') || ',') LIKE :vf_loc)"
                 + " OR (" + a + ".visibility = 'SPACE' AND " + a + ".space_id IN (:vf_member))"
                 + " OR (" + a + ".visibility = 'CONFIDENTIAL' AND EXISTS (SELECT 1 FROM kb_article_access vf_x"
-                + " WHERE vf_x.article_id = " + a + ".id AND (vf_x.user_id = :vf_uid OR vf_x.group_id IN (:vf_groups)))))";
+                + " WHERE vf_x.article_id = " + a + ".id AND (vf_x.user_id = :vf_uid OR vf_x.group_id IN (:vf_groups))))))";
+    }
+
+    public boolean excludesConfidential() {
+        return excludeConfidential;
     }
 
     public <Q extends Query> Q bind(Q q) {
